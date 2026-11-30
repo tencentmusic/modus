@@ -384,6 +384,14 @@ fn markdown_link_regex() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"\[[^\]]*\]\(([^)\s]+)(?:\s+[^)]*)?\)").unwrap())
 }
 
+fn is_entry_filename(name: &str) -> bool {
+    name.eq_ignore_ascii_case("SKILL.md")
+        || name.eq_ignore_ascii_case("README.md")
+        || name.eq_ignore_ascii_case("index.md")
+}
+
+/// 按 Modus 知识库稳定布局区分文档角色（总览/业务域入口/模块/业务材料/专题参考/约束/跨领域/指南），
+/// 避免把领域下的全部子文档混同为一级业务域节点。
 fn classify_knowledge_doc(relative_path: &str) -> (String, String) {
     let normalized = relative_path.replace('\\', "/");
     let parts: Vec<&str> = normalized.split('/').collect();
@@ -397,8 +405,25 @@ fn classify_knowledge_doc(relative_path: &str) -> (String, String) {
             } else {
                 parts[0].to_string()
             };
-            ("domain".to_string(), group)
+            if parts.len() == 2 || (parts.len() == 3 && is_entry_filename(parts[2])) {
+                ("domain".to_string(), group)
+            } else if parts
+                .iter()
+                .skip(2)
+                .any(|seg| seg.eq_ignore_ascii_case("modules") || seg.eq_ignore_ascii_case("module"))
+            {
+                ("module".to_string(), group)
+            } else if parts
+                .iter()
+                .skip(2)
+                .any(|seg| seg.eq_ignore_ascii_case("business"))
+            {
+                ("business".to_string(), group)
+            } else {
+                ("reference".to_string(), group)
+            }
         }
+        "constraint" | "constraints" => ("constraint".to_string(), parts[0].to_string()),
         "cross-domain" | "cross_domain" => ("cross_domain".to_string(), parts[0].to_string()),
         "guides" | "guide" | "workflows" | "workflow" => ("guide".to_string(), parts[0].to_string()),
         "references" | "reference" | "adr" | "adrs" => ("reference".to_string(), parts[0].to_string()),
@@ -1319,5 +1344,37 @@ mod tests {
 
         // Path traversal must be rejected.
         assert!(save_project_knowledge_doc("p1", &project, "../escape.md", "# x", None).is_err());
+    }
+
+    #[test]
+    fn classifies_canonical_modus_knowledge_hierarchy_roles() {
+        assert_eq!(
+            classify_knowledge_doc("architecture-overview.md"),
+            ("overview".into(), "overview".into())
+        );
+        assert_eq!(
+            classify_knowledge_doc("domain/expense/SKILL.md"),
+            ("domain".into(), "domain/expense".into())
+        );
+        assert_eq!(
+            classify_knowledge_doc("domain/expense/references/api.md"),
+            ("reference".into(), "domain/expense".into())
+        );
+        assert_eq!(
+            classify_knowledge_doc("domain/expense/references/modules/budget.md"),
+            ("module".into(), "domain/expense".into())
+        );
+        assert_eq!(
+            classify_knowledge_doc("domain/expense/references/business/meta/index.md"),
+            ("business".into(), "domain/expense".into())
+        );
+        assert_eq!(
+            classify_knowledge_doc("constraint/team-standard.md"),
+            ("constraint".into(), "constraint".into())
+        );
+        assert_eq!(
+            classify_knowledge_doc("cross-domain/checkout-flow.md"),
+            ("cross_domain".into(), "cross-domain".into())
+        );
     }
 }

@@ -63,7 +63,7 @@ pub struct ProjectSkillDocumentDto {
     pub content: String,
 }
 
-#[derive(Serialize, Clone)]
+#[derive(Debug, Serialize, serde::Deserialize, Clone)]
 pub struct ProjectAgentTargetDto {
     pub key: String,
     pub display_name: String,
@@ -292,7 +292,20 @@ fn project_to_dto(
         })
         .collect();
     let skill_count = if rec.workspace_type == "project" && !missing_modus {
-        dual.managed_count + dual.unmanaged_count
+        let mut logical_keys: std::collections::HashSet<String> =
+            grouped_statuses.keys().cloned().collect();
+        let modus_skills_dir = project_path.join(".modus").join("skills");
+        if let Ok(entries) = std::fs::read_dir(&modus_skills_dir) {
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() && crate::core::skill_metadata::is_valid_skill_dir(&path) {
+                    if let Some(name) = path.file_name() {
+                        logical_keys.insert(name.to_string_lossy().to_lowercase());
+                    }
+                }
+            }
+        }
+        logical_keys.len()
     } else {
         grouped_statuses.len()
     };

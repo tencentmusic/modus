@@ -899,7 +899,17 @@ export interface KnowledgeGraphNode {
   path: string;
   title: string;
   description: string | null;
-  kind: "overview" | "domain" | "cross_domain" | "reference" | "guide" | "other" | string;
+  kind:
+    | "overview"
+    | "domain"
+    | "module"
+    | "business"
+    | "constraint"
+    | "cross_domain"
+    | "reference"
+    | "guide"
+    | "other"
+    | string;
   group_key: string;
   out_links: string[];
   in_links: string[];
