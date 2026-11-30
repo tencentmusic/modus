@@ -151,7 +151,24 @@ fn self_write_muted() -> bool {
     muted_at(now_ms(), mute_state().lock().unwrap().deadline_ms)
 }
 
+fn is_file_watcher_enabled(store: &SkillStore) -> bool {
+    match store
+        .get_setting("file_watcher_enabled")
+        .ok()
+        .flatten()
+        .as_deref()
+        .map(str::trim)
+        .map(str::to_ascii_lowercase)
+    {
+        Some(v) if matches!(v.as_str(), "false" | "0" | "no" | "off") => false,
+        _ => true,
+    }
+}
+
 fn collect_watch_paths(store: &SkillStore) -> (Vec<PathBuf>, HashSet<String>) {
+    if !is_file_watcher_enabled(store) {
+        return (Vec::new(), HashSet::new());
+    }
     let mut paused_projects = HashSet::new();
     let mut paths = vec![central_repo::skills_dir(), central_repo::scenarios_dir()];
 
@@ -179,6 +196,14 @@ fn collect_watch_paths(store: &SkillStore) -> (Vec<PathBuf>, HashSet<String>) {
             }
 
             let project_path = PathBuf::from(&project.path);
+            let modus_knowledge = project_path.join("modus").join("knowledge");
+            if dir_has_entries(&modus_knowledge) {
+                paths.push(modus_knowledge);
+            }
+            let modus_skills = project_path.join(".modus").join("skills");
+            if dir_has_entries(&modus_skills) {
+                paths.push(modus_skills);
+            }
             seen_dirs.clear();
             for adapter in &adapters {
                 let project_dir = adapter.project_relative_skills_dir();

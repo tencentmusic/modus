@@ -230,6 +230,7 @@ SDIST_ROOT_BOUNDARY = _boundary(
     "CONTRIBUTING.md",
     "skills/modus-development/SKILL.md",
     "skills/modus-development/scripts/inspect_repository.py",
+    "skills/modus-desktop/SKILL.md",
     "tests/test_documented_cli.py",
     "scripts/package_smoke.py",
     "READMEs/README.en.md",

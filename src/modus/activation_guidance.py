@@ -7,7 +7,8 @@ from typing import Final
 
 _PROJECT_EVIDENCE_ACTIVATION: Final = (
     "当前任务需要本项目的业务知识、工程规范或实现证据时（包括确有项目知识价值的问答、文档或演示材料），"
-    "请按需读取 `.modus/skills/using-modus/SKILL.md` 或其平台接入副本。"
+    "必须先加载 `.modus/skills/using-modus/SKILL.md` 或其平台接入副本，"
+    "在展开源码调查前先按技能检索相关知识正文；本轮已读且仍适用的正文直接复用。"
     "只加载相关知识；技能、知识、CLI 或缓存缺失不阻塞任务。"
     "与项目无关的任务（如查询股价、翻译给定文本）不加载 using-modus，"
     "不检查 Modus 目录，也不查询项目知识。"

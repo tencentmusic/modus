@@ -103,6 +103,7 @@ include = [
     "/pyproject.toml",
     "/schemas",
     "/scripts",
+    "/skills/modus-desktop",
     "/skills/modus-development",
     "/tests",
     "/src/modus",

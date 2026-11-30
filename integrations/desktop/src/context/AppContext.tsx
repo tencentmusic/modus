@@ -1,30 +1,45 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
-import type { ManagedSkill, Project, Preset, ToolInfo } from "../lib/tauri";
+import type { ManagedSkill, Project, Preset, ToolInfo, ProjectSkillGroup } from "../lib/tauri";
 import * as api from "../lib/tauri";
 import i18n from "../i18n";
 import { applyTextSize } from "../lib/textScale";
-import { toast } from "sonner";
+
+const SCAN_ROOTS_SETTING_KEY = "modus_scan_roots";
+const LAST_READ_LS_KEY = "modus-manager.lastReadByProject";
+
+export interface LastReadDoc {
+  relativePath: string;
+  title: string;
+  readAt: number;
+}
 
 interface AppState {
   presets: Preset[];
-  /** Backend-tracked "last applied to default targets". Drives the "Applied to..." status, not the sidebar selection. */
   activePreset: Preset | null;
-  /** Frontend-only "currently being viewed/edited" preset. Persisted to localStorage. UI selection. */
   viewedPreset: Preset | null;
+  skillGroups: ProjectSkillGroup[];
   tools: ToolInfo[];
   managedSkills: ManagedSkill[];
   projects: Project[];
+  scanRoots: string[];
+  fileWatcherEnabled: boolean;
+  lastReadByProject: Record<string, LastReadDoc>;
   loading: boolean;
   appError: string | null;
   helpOpen: boolean;
   detailSkillId: string | null;
   refreshAppData: () => Promise<void>;
   refreshPresets: () => Promise<void>;
+  refreshSkillGroups: () => Promise<void>;
   refreshTools: () => Promise<void>;
   refreshManagedSkills: () => Promise<void>;
   refreshProjects: () => Promise<void>;
+  addScanRoot: (root: string) => Promise<void>;
+  removeScanRoot: (root: string) => Promise<void>;
+  setFileWatcherEnabled: (enabled: boolean) => Promise<void>;
+  recordLastRead: (projectId: string, relativePath: string, title: string) => void;
   setViewedPresetId: (id: string) => void;
   applyPresetToDefault: (id: string) => Promise<void>;
   clearAppError: () => void;
@@ -35,30 +50,43 @@ interface AppState {
 }
 
 const VIEWED_PRESET_LS_KEY = "skills-manager.viewedPresetId";
-const LEGACY_VIEWED_PRESET_LS_KEY = "skills-manager.viewedScenarioId";
 
 const AppContext = createContext<AppState | null>(null);
 
+function loadLastReadFromStorage(): Record<string, LastReadDoc> {
+  try {
+    const raw = localStorage.getItem(LAST_READ_LS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 export function AppProvider({ children }: { children: ReactNode }) {
-  const SKILL_UPDATE_TOAST_ID = "skill-update-available";
   const [presets, setPresets] = useState<Preset[]>([]);
   const [activePreset, setActivePreset] = useState<Preset | null>(null);
   const [viewedPresetId, setViewedPresetIdState] = useState<string | null>(() => {
     try {
-      return localStorage.getItem(VIEWED_PRESET_LS_KEY) || localStorage.getItem(LEGACY_VIEWED_PRESET_LS_KEY);
+      return localStorage.getItem(VIEWED_PRESET_LS_KEY);
     } catch {
       return null;
     }
   });
+  const [skillGroups, setSkillGroups] = useState<ProjectSkillGroup[]>([]);
   const [tools, setTools] = useState<ToolInfo[]>([]);
   const [managedSkills, setManagedSkills] = useState<ManagedSkill[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  const [scanRoots, setScanRoots] = useState<string[]>([]);
+  const [fileWatcherEnabled, setFileWatcherEnabledState] = useState(true);
+  const [lastReadByProject, setLastReadByProject] = useState<Record<string, LastReadDoc>>(
+    loadLastReadFromStorage
+  );
   const [loading, setLoading] = useState(true);
   const [appError, setAppError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [detailSkillId, setDetailSkillId] = useState<string | null>(null);
-  const autoCheckInFlightRef = useRef(false);
-  const lastUpdateNotificationRef = useRef<string | null>(null);
   const lastActivePresetIdRef = useRef<string | null>(null);
 
   const setTranslatedError = useCallback((key: string) => {
@@ -67,39 +95,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refreshPresets = useCallback(async () => {
     try {
-      const [s, active] = await Promise.all([
-        api.getPresets(),
-        api.getActivePreset(),
-      ]);
+      const [s, active] = await Promise.all([api.getPresets(), api.getActivePreset()]);
       setPresets(s);
       setActivePreset(active);
-      const previousActiveId = lastActivePresetIdRef.current;
-      const nextActiveId = active?.id ?? null;
-      if (previousActiveId !== nextActiveId) {
-        lastActivePresetIdRef.current = nextActiveId;
-        // Carry the sidebar along only when the user was viewing the old
-        // active preset — that way an external switch (e.g. CLI) follows,
-        // but a user who's browsing some other preset isn't yanked away.
-        // Skip the initial load (previousActiveId === null) entirely so a
-        // persisted viewedPreset from localStorage isn't clobbered.
-        if (nextActiveId && previousActiveId !== null) {
-          setViewedPresetIdState((current) => {
-            if (current !== previousActiveId) return current;
-            try {
-              localStorage.setItem(VIEWED_PRESET_LS_KEY, nextActiveId);
-            } catch {
-              // localStorage may be unavailable; selection is still tracked in memory.
-            }
-            return nextActiveId;
-          });
-        }
-      }
-      setAppError(null);
+      lastActivePresetIdRef.current = active?.id ?? null;
     } catch (e) {
-      console.error("Failed to load presets:", e);
-      setTranslatedError("common.presets");
+      console.error("Failed to load legacy presets:", e);
     }
-  }, [setTranslatedError]);
+  }, []);
+
+  const refreshSkillGroups = useCallback(async () => {
+    try {
+      const groups = await api.getProjectSkillGroups();
+      setSkillGroups(groups);
+    } catch (e) {
+      console.error("Failed to load project skill groups:", e);
+    }
+  }, []);
 
   const refreshTools = useCallback(async () => {
     try {
@@ -115,7 +127,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const refreshProjects = useCallback(async () => {
     try {
       const p = await api.getProjects();
-      setProjects(p);
+      setProjects(p.filter((item) => item.workspace_type === "project"));
     } catch (e) {
       console.error("Failed to load projects:", e);
     }
@@ -127,25 +139,101 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setManagedSkills(skills);
       setAppError(null);
     } catch (e) {
-      console.error("Failed to load managed skills:", e);
+      console.error("Failed to load staged skills:", e);
       setTranslatedError("common.skills");
     }
-    // Managed skill changes affect project sync health badges
     refreshProjects();
   }, [setTranslatedError, refreshProjects]);
 
+  const refreshSettingsMeta = useCallback(async () => {
+    try {
+      const [rootsRaw, watcherRaw] = await Promise.all([
+        api.getSettings(SCAN_ROOTS_SETTING_KEY).catch(() => null),
+        api.getSettings("file_watcher_enabled").catch(() => null),
+      ]);
+      if (rootsRaw) {
+        try {
+          const parsed = JSON.parse(rootsRaw);
+          if (Array.isArray(parsed)) {
+            setScanRoots(parsed.filter((v): v is string => typeof v === "string" && v.trim().length > 0));
+          }
+        } catch {
+          // ignore malformed stored scan roots
+        }
+      }
+      if (watcherRaw !== null) {
+        const norm = watcherRaw.trim().toLowerCase();
+        setFileWatcherEnabledState(!(norm === "false" || norm === "0" || norm === "no" || norm === "off"));
+      }
+    } catch {
+      // non-fatal
+    }
+  }, []);
+
   const refreshAppData = useCallback(async () => {
     setLoading(true);
-    await Promise.all([refreshPresets(), refreshTools(), refreshManagedSkills(), refreshProjects()]);
+    await Promise.all([
+      refreshPresets(),
+      refreshSkillGroups(),
+      refreshTools(),
+      refreshManagedSkills(),
+      refreshProjects(),
+      refreshSettingsMeta(),
+    ]);
     setLoading(false);
-  }, [refreshManagedSkills, refreshProjects, refreshPresets, refreshTools]);
+  }, [
+    refreshManagedSkills,
+    refreshProjects,
+    refreshPresets,
+    refreshSkillGroups,
+    refreshTools,
+    refreshSettingsMeta,
+  ]);
+
+  const addScanRoot = useCallback(async (root: string) => {
+    const trimmed = root.trim();
+    if (!trimmed) return;
+    setScanRoots((prev) => {
+      const next = prev.includes(trimmed) ? prev : [...prev, trimmed];
+      api.setSettings(SCAN_ROOTS_SETTING_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const removeScanRoot = useCallback(async (root: string) => {
+    setScanRoots((prev) => {
+      const next = prev.filter((item) => item !== root);
+      api.setSettings(SCAN_ROOTS_SETTING_KEY, JSON.stringify(next)).catch(() => {});
+      return next;
+    });
+  }, []);
+
+  const setFileWatcherEnabled = useCallback(async (enabled: boolean) => {
+    setFileWatcherEnabledState(enabled);
+    await api.setSettings("file_watcher_enabled", enabled ? "true" : "false");
+  }, []);
+
+  const recordLastRead = useCallback((projectId: string, relativePath: string, title: string) => {
+    setLastReadByProject((prev) => {
+      const next = {
+        ...prev,
+        [projectId]: { relativePath, title, readAt: Date.now() },
+      };
+      try {
+        localStorage.setItem(LAST_READ_LS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      return next;
+    });
+  }, []);
 
   const setViewedPresetId = useCallback((id: string) => {
     setViewedPresetIdState(id);
     try {
       localStorage.setItem(VIEWED_PRESET_LS_KEY, id);
     } catch {
-      // localStorage may be unavailable; selection is still tracked in memory.
+      // ignore
     }
   }, []);
 
@@ -157,8 +245,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [refreshManagedSkills, refreshPresets]
   );
 
-  // Resolve viewedPreset: persisted id > activePreset > first preset.
-  // Persist whichever resolves so the next launch matches what the user saw.
   const viewedPreset = (() => {
     if (viewedPresetId) {
       const found = presets.find((s) => s.id === viewedPresetId);
@@ -168,28 +254,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   })();
 
   useEffect(() => {
-    if (!viewedPreset) return;
-    if (viewedPreset.id !== viewedPresetId) {
-      // Persist the resolved fallback so subsequent reads are stable.
-      setViewedPresetIdState(viewedPreset.id);
-      try {
-        localStorage.setItem(VIEWED_PRESET_LS_KEY, viewedPreset.id);
-      } catch {
-        // ignore
-      }
-    }
-  }, [viewedPreset, viewedPresetId]);
-
-  useEffect(() => {
     async function init() {
-      // Both events log performance.now() (ms since timeOrigin) so the
-      // reader can compute duration as done - start. Keeping the unit
-      // identical to the other frontend startup marks avoids ambiguity in
-      // the log file (see codex review note on #153).
       api.logStartupEvent("refresh_app_data_start", performance.now()).catch(() => {});
       await refreshAppData();
       api.logStartupEvent("refresh_app_data_done", performance.now()).catch(() => {});
-      // Apply saved text size on startup
       const savedSize = await api.getSettings("text_size").catch(() => null);
       if (savedSize) {
         applyTextSize(savedSize);
@@ -201,18 +269,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unlistenPromise = listen("tray-open-updates", () => {
       setDetailSkillId(null);
-      if (!window.location.pathname.endsWith("/my-skills")) {
-        window.history.pushState(null, "", "/my-skills");
+      if (!window.location.pathname.endsWith("/skills")) {
+        window.history.pushState(null, "", "/skills");
         window.dispatchEvent(new PopStateEvent("popstate"));
       }
     });
 
     return () => {
-      unlistenPromise
-        .then((unlisten) => unlisten())
-        .catch((error) => {
-          console.error("Failed to unlisten tray-open-updates:", error);
-        });
+      unlistenPromise.then((unlisten) => unlisten()).catch(() => {});
     };
   }, []);
 
@@ -234,144 +298,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (refreshTimer) {
         clearTimeout(refreshTimer);
       }
-      unlistenPromise
-        .then((unlisten) => unlisten())
-        .catch((error) => {
-          console.error("Failed to unlisten app-files-changed:", error);
-        });
+      unlistenPromise.then((unlisten) => unlisten()).catch(() => {});
     };
   }, [refreshAppData]);
-
-  const notifyUpdatableSkills = useCallback((skills: ManagedSkill[]) => {
-    const updatable = skills
-      .filter((s) => s.update_status === "update_available")
-      .sort((a, b) => a.id.localeCompare(b.id));
-
-    if (updatable.length === 0) {
-      lastUpdateNotificationRef.current = null;
-      toast.dismiss(SKILL_UPDATE_TOAST_ID);
-      return;
-    }
-
-    const notificationSignature = updatable.map((skill) => skill.id).join("|");
-    if (lastUpdateNotificationRef.current === notificationSignature) {
-      return;
-    }
-
-    lastUpdateNotificationRef.current = notificationSignature;
-    toast.info(
-      i18n.t("mySkills.updateNotification", { count: updatable.length }),
-      {
-        id: SKILL_UPDATE_TOAST_ID,
-        duration: 8000,
-        action: {
-          label: i18n.t("mySkills.viewUpdates"),
-          onClick: () => {
-            setDetailSkillId(null);
-            if (!window.location.pathname.endsWith("/my-skills")) {
-              window.history.pushState(null, "", "/my-skills");
-              window.dispatchEvent(new PopStateEvent("popstate"));
-            }
-          },
-        },
-      }
-    );
-  }, []);
-
-  // Check skill updates on startup (non-blocking, silent). When the user has
-  // opted in via the Settings toggle, also apply any available updates.
-  useEffect(() => {
-    if (loading || managedSkills.length === 0) return;
-    const hasGitSkills = managedSkills.some(
-      (s) => s.source_type === "git" || s.source_type === "skillssh"
-    );
-    if (!hasGitSkills || autoCheckInFlightRef.current) return;
-
-    // Delay to avoid slowing down initial render
-    const timer = setTimeout(() => {
-      autoCheckInFlightRef.current = true;
-      (async () => {
-        try {
-          await api.checkAllSkillUpdates(false);
-          let skills = await api.getManagedSkills();
-
-          const autoUpdate = await api
-            .getSettings("auto_update_apply")
-            .catch(() => null);
-          if (autoUpdate === "on") {
-            const ids = skills
-              .filter(
-                (s) =>
-                  s.update_status === "update_available" &&
-                  (s.source_type === "git" || s.source_type === "skillssh")
-              )
-              .map((s) => s.id);
-            if (ids.length > 0) {
-              const result = await api.batchUpdateSkills(ids);
-              skills = await api.getManagedSkills();
-              if (result.refreshed > 0) {
-                toast.success(
-                  i18n.t("mySkills.autoUpdated", { count: result.refreshed })
-                );
-              }
-              // Held back rather than applied: updating would have removed
-              // files the new version does not have, and nobody was here to ask.
-              if (result.held_back.length > 0) {
-                toast.warning(
-                  i18n.t("mySkills.batchHeldBack", {
-                    count: result.held_back.length,
-                    names: result.held_back.slice(0, 3).join("、"),
-                  })
-                );
-              }
-              if (result.failed.length > 0) {
-                console.warn("Auto-update failures:", result.failed);
-                toast.error(
-                  i18n.t("mySkills.autoUpdateFailed", {
-                    count: result.failed.length,
-                  })
-                );
-              }
-            }
-          }
-
-          setManagedSkills(skills);
-          notifyUpdatableSkills(skills);
-          api.setSettings("auto_update_last_run_at", new Date().toISOString())
-            .catch(() => {});
-        } catch (err) {
-          // Startup round is non-blocking and does not toast on failure, but
-          // log so a broken check/update is still diagnosable.
-          console.error("Startup skill update round failed:", err);
-        } finally {
-          autoCheckInFlightRef.current = false;
-        }
-      })();
-    }, 3000);
-    return () => clearTimeout(timer);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading]);
-
-  // Refresh after a background auto-update round (Rust scheduler) or the
-  // tray "check for updates" action finishes.
-  useEffect(() => {
-    const unlistenPromise = listen("skills-auto-updated", async () => {
-      try {
-        const skills = await api.getManagedSkills();
-        setManagedSkills(skills);
-        notifyUpdatableSkills(skills);
-      } catch (error) {
-        console.error("Failed to refresh after skills-auto-updated:", error);
-      }
-    });
-    return () => {
-      unlistenPromise
-        .then((unlisten) => unlisten())
-        .catch((error) => {
-          console.error("Failed to unlisten skills-auto-updated:", error);
-        });
-    };
-  }, [notifyUpdatableSkills]);
 
   return (
     <AppContext.Provider
@@ -379,18 +308,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
         presets,
         activePreset,
         viewedPreset,
+        skillGroups,
         tools,
         managedSkills,
         projects,
+        scanRoots,
+        fileWatcherEnabled,
+        lastReadByProject,
         loading,
         appError,
         helpOpen,
         detailSkillId,
         refreshAppData,
         refreshPresets,
+        refreshSkillGroups,
         refreshTools,
         refreshManagedSkills,
         refreshProjects,
+        addScanRoot,
+        removeScanRoot,
+        setFileWatcherEnabled,
+        recordLastRead,
         setViewedPresetId,
         applyPresetToDefault: handleApplyPresetToDefault,
         clearAppError: () => setAppError(null),

@@ -4,25 +4,28 @@ import { useTranslation } from "react-i18next";
 import {
   Search,
   Layers,
+  Sparkles,
   Download,
   Settings as SettingsIcon,
-  FolderOpen,
   Folder,
-  Home,
+  LayoutGrid,
+  BookOpen,
   ArrowRight,
+  Loader2,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { getPresetIconOption } from "../lib/presetIcons";
-import { normalizeSkillSearch, skillSearchMatches } from "../lib/skillSearch";
+import * as api from "../lib/tauri";
+import type { CrossProjectKnowledgeHit } from "../lib/tauri";
 import { cn } from "../utils";
 
-type ItemKind = "skill" | "preset" | "project" | "action";
+type ItemKind = "knowledge" | "project" | "preset" | "action";
 
 interface PaletteItem {
   id: string;
   kind: ItemKind;
   label: string;
   sublabel?: string;
+  badge?: string;
   icon: React.ReactNode;
   shortcut?: string;
   run: () => void;
@@ -31,24 +34,20 @@ interface PaletteItem {
 export function CommandPalette() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const {
-    managedSkills,
-    presets,
-    projects,
-    viewedPreset,
-    setViewedPresetId,
-    openSkillDetailById,
-  } = useApp();
+  const { projects, skillGroups } = useApp();
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [docHits, setDocHits] = useState<CrossProjectKnowledgeHit[]>([]);
+  const [searchingDocs, setSearchingDocs] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const close = useCallback(() => {
     setOpen(false);
     setQuery("");
+    setDocHits([]);
     setActiveIndex(0);
   }, []);
 
@@ -81,93 +80,117 @@ export function CommandPalette() {
     }
   }, [open]);
 
+  // Debounced cross-project knowledge search when typing inside ⌘K
+  useEffect(() => {
+    if (!open) return;
+    const trimmed = query.trim();
+    if (trimmed.length < 2) {
+      setDocHits([]);
+      setSearchingDocs(false);
+      return;
+    }
+    let cancelled = false;
+    setSearchingDocs(true);
+    const timer = setTimeout(() => {
+      api
+        .searchRegisteredProjectsKnowledge(trimmed, 12)
+        .then((hits) => {
+          if (!cancelled) setDocHits(hits);
+        })
+        .catch(() => {
+          if (!cancelled) setDocHits([]);
+        })
+        .finally(() => {
+          if (!cancelled) setSearchingDocs(false);
+        });
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [open, query]);
+
   const items = useMemo<PaletteItem[]>(() => {
     const q = query.trim().toLowerCase();
-    const skillQuery = normalizeSkillSearch(query);
 
-    const skillItems: PaletteItem[] = managedSkills
-      .filter((s) => skillSearchMatches(skillQuery, [s.name, s.description]))
-      .slice(0, 8)
-      .map((s) => ({
-        id: `skill:${s.id}`,
-        kind: "skill",
-        label: s.name,
-        sublabel: s.description || undefined,
-        icon: <Layers className="h-3.5 w-3.5" />,
-        run: () => {
-          navigate("/my-skills");
-          openSkillDetailById(s.id);
-        },
-      }));
-
-    const presetItems: PaletteItem[] = presets
-      .filter((s) => !q || s.name.toLowerCase().includes(q))
-      .slice(0, 6)
-      .map((s) => {
-        const option = getPresetIconOption(s);
-        const Icon = option.icon;
-        return {
-          id: `preset:${s.id}`,
-          kind: "preset",
-          label: s.name,
-          sublabel: s.description || `${s.skill_count} skills`,
-          icon: <Icon className="h-3.5 w-3.5" />,
-          run: () => {
-            if (viewedPreset?.id !== s.id) {
-              setViewedPresetId(s.id);
-            }
-            if (!window.location.pathname.endsWith("/my-skills")) {
-              navigate("/my-skills");
-            }
-          },
-        };
-      });
+    const knowledgeItems: PaletteItem[] = docHits.map((hit) => ({
+      id: `doc:${hit.project_id}:${hit.relative_path}`,
+      kind: "knowledge",
+      label: hit.title,
+      sublabel: hit.snippet || hit.relative_path,
+      badge: hit.project_name,
+      icon: <BookOpen className="h-3.5 w-3.5 text-accent" />,
+      run: () =>
+        navigate(
+          `/project/${hit.project_id}?tab=docs&doc=${encodeURIComponent(hit.relative_path)}`
+        ),
+    }));
 
     const projectItems: PaletteItem[] = projects
       .filter(
         (p) =>
           !q ||
           p.name.toLowerCase().includes(q) ||
-          p.path.toLowerCase().includes(q),
+          p.path.toLowerCase().includes(q) ||
+          (p.git_branch ?? "").toLowerCase().includes(q)
       )
-      .slice(0, 5)
+      .slice(0, 6)
       .map((p) => ({
         id: `proj:${p.id}`,
         kind: "project",
         label: p.name,
         sublabel: p.path,
+        badge: p.git_branch || undefined,
         icon: <Folder className="h-3.5 w-3.5" />,
         run: () => navigate(`/project/${p.id}`),
       }));
 
+    const groupItems: PaletteItem[] = skillGroups
+      .filter(
+        (g) =>
+          !q ||
+          g.name.toLowerCase().includes(q) ||
+          (g.description ?? "").toLowerCase().includes(q)
+      )
+      .slice(0, 6)
+      .map((g) => ({
+        id: `group:${g.id}`,
+        kind: "preset",
+        label: g.name,
+        sublabel: g.description || t("skillGroups.memberCount", { count: g.members.length }),
+        icon: <Layers className="h-3.5 w-3.5" />,
+        run: () => navigate(`/presets?group=${encodeURIComponent(g.id)}`),
+      }));
+
     const actionDefs: PaletteItem[] = [
       {
-        id: "action:dashboard",
+        id: "action:overview",
         kind: "action",
-        label: t("sidebar.dashboard"),
-        icon: <Home className="h-3.5 w-3.5" />,
+        label: t("nav.overview"),
+        icon: <LayoutGrid className="h-3.5 w-3.5" />,
         run: () => navigate("/"),
       },
       {
-        id: "action:my-skills",
+        id: "action:skills",
         kind: "action",
-        label: t("sidebar.mySkills"),
+        label: t("nav.skills"),
+        icon: <Sparkles className="h-3.5 w-3.5" />,
+        run: () => navigate("/skills"),
+      },
+      {
+        id: "action:presets",
+        kind: "action",
+        label: t("nav.presets"),
         icon: <Layers className="h-3.5 w-3.5" />,
-        run: () => navigate("/my-skills"),
+        run: () => navigate("/presets"),
       },
       {
         id: "action:install",
         kind: "action",
-        label: t("sidebar.installSkills"),
+        label: t("nav.install"),
         icon: <Download className="h-3.5 w-3.5" />,
         run: () => navigate("/install"),
-      },
-      {
-        id: "action:install-local",
-        kind: "action",
-        label: t("commandPalette.scanImport"),
-        icon: <FolderOpen className="h-3.5 w-3.5" />,
-        run: () => navigate("/install?tab=local"),
       },
       {
         id: "action:settings",
@@ -180,28 +203,17 @@ export function CommandPalette() {
     ];
     const actions = actionDefs.filter((a) => !q || a.label.toLowerCase().includes(q));
 
-    return [...skillItems, ...presetItems, ...projectItems, ...actions];
-  }, [
-    query,
-    managedSkills,
-    presets,
-    projects,
-    viewedPreset?.id,
-    setViewedPresetId,
-    openSkillDetailById,
-    navigate,
-    t,
-  ]);
+    return [...knowledgeItems, ...projectItems, ...groupItems, ...actions];
+  }, [query, docHits, projects, skillGroups, navigate, t]);
 
   useEffect(() => {
     if (activeIndex >= items.length) setActiveIndex(0);
   }, [items.length, activeIndex]);
 
-  // Scroll active item into view
   useEffect(() => {
     if (!open) return;
     const el = listRef.current?.querySelector<HTMLDivElement>(
-      `[data-palette-index="${activeIndex}"]`,
+      `[data-palette-index="${activeIndex}"]`
     );
     el?.scrollIntoView({ block: "nearest" });
   }, [activeIndex, open]);
@@ -209,9 +221,9 @@ export function CommandPalette() {
   if (!open) return null;
 
   const groups: { kind: ItemKind; label: string }[] = [
-    { kind: "skill", label: t("commandPalette.skills") },
-    { kind: "preset", label: t("commandPalette.presets") },
+    { kind: "knowledge", label: t("commandPalette.knowledge") },
     { kind: "project", label: t("commandPalette.projects") },
+    { kind: "preset", label: t("commandPalette.presets") },
     { kind: "action", label: t("commandPalette.actions") },
   ];
 
@@ -232,7 +244,6 @@ export function CommandPalette() {
     }
   };
 
-  // Build render order by group, with flat index for keyboard nav
   let flatIndex = 0;
   const rendered = groups
     .map((g) => {
@@ -240,7 +251,7 @@ export function CommandPalette() {
       if (groupItems.length === 0) return null;
       return (
         <div key={g.kind}>
-          <div className="px-4 pt-3 pb-1 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">
+          <div className="px-4 pb-1 pt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-faint">
             {g.label} · {groupItems.length}
           </div>
           {groupItems.map((item) => {
@@ -259,26 +270,25 @@ export function CommandPalette() {
                 }}
                 className={cn(
                   "flex cursor-pointer items-center gap-3 px-4 py-2 text-[13px]",
-                  active ? "bg-surface-hover" : "hover:bg-surface-hover/60",
+                  active ? "bg-surface-hover" : "hover:bg-surface-hover/60"
                 )}
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-muted">
                   {item.icon}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div
-                    className={cn(
-                      "truncate",
-                      item.kind === "skill" ? "font-mono" : "",
-                      active ? "text-primary" : "text-secondary",
+                  <div className="flex items-center gap-2">
+                    <span className={cn("truncate", active ? "text-primary" : "text-secondary")}>
+                      {item.label}
+                    </span>
+                    {item.badge && (
+                      <span className="shrink-0 rounded-full bg-surface-hover px-2 py-0.5 font-mono text-[11px] text-muted">
+                        {item.badge}
+                      </span>
                     )}
-                  >
-                    {item.label}
                   </div>
                   {item.sublabel && (
-                    <div className="truncate text-[12px] text-muted">
-                      {item.sublabel}
-                    </div>
+                    <div className="truncate text-[12px] text-muted">{item.sublabel}</div>
                   )}
                 </div>
                 {item.shortcut && (
@@ -286,9 +296,7 @@ export function CommandPalette() {
                     {item.shortcut}
                   </span>
                 )}
-                {active && (
-                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted" />
-                )}
+                {active && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted" />}
               </div>
             );
           })}
@@ -299,18 +307,22 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-start justify-center bg-black/30 pt-[14vh] backdrop-blur-[2px]"
+      className="fixed inset-0 z-[60] flex items-start justify-center bg-black/30 pt-[12vh] backdrop-blur-[2px]"
       onClick={close}
     >
       <div
         role="dialog"
         aria-label="Command palette"
-        className="w-[min(640px,92vw)] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-2xl"
+        className="w-[min(680px,92vw)] overflow-hidden rounded-xl border border-border-subtle bg-surface shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
         <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3">
-          <Search className="h-4 w-4 text-muted" />
+          {searchingDocs ? (
+            <Loader2 className="h-4 w-4 animate-spin text-accent" />
+          ) : (
+            <Search className="h-4 w-4 text-muted" />
+          )}
           <input
             ref={inputRef}
             value={query}
@@ -323,11 +335,7 @@ export function CommandPalette() {
           </span>
         </div>
 
-        <div
-          ref={listRef}
-          className="max-h-[60vh] overflow-y-auto pb-2"
-          role="listbox"
-        >
+        <div ref={listRef} className="max-h-[60vh] overflow-y-auto pb-2" role="listbox">
           {items.length === 0 ? (
             <div className="px-4 py-10 text-center text-[13px] text-muted">
               {t("commandPalette.empty")}

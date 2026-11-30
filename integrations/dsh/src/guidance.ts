@@ -11,7 +11,7 @@ export function registerGuidance(ctx: Context, config: ResolvedConfig): void {
     interpolate: false,
     text: [
       'Modus 提供项目理解、业务约束、当前源码证据与知识维护；DSH 负责执行任务。',
-      '需要项目业务知识、工程规范或实现证据时，按需加载 using-modus，按 C1～C6 组织任务；可直接读取文件或按需用 modus_context，已有证据不重复获取。保留来源、适用条件和缺口，关键实现结论回读源码。',
+      '需要项目业务知识、工程规范或实现证据时，必须先加载 using-modus，在展开源码调查前先检索并读取相关知识正文，再沿源码锚点定向核验；可直接读取文件或按需用 modus_context，本轮已读且仍适用的正文直接复用。正文缺失、不可读或定向检索未命中时降级查源码，不重复重扫全库；无关任务不加载。保留来源、适用条件和缺口，关键实现结论回读源码。',
       'modus_context 用于实现变更时传 forChange=true，即使请求同时涉及错误或接口；返回结果是取证线索，不替代适用性判断、实现或验收。',
       '工具 root 指向已接入 Modus 的项目根；从子目录工作时明确传入 root。未接入时用 modus_status 诊断，不自动初始化。',
       '只有用户明确要求初始化或重建知识时，才加载 /modus-init 或 /modus-reinit。更新知识按 modus-update-knowledge 执行。',

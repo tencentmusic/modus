@@ -26,6 +26,13 @@ pub struct SyncHealthDto {
     pub project_only: usize,
 }
 
+#[derive(Serialize, Clone, Debug)]
+pub struct ProjectAgentBadgeDto {
+    pub key: String,
+    pub display_name: String,
+    pub skill_count: usize,
+}
+
 #[derive(Serialize, Debug)]
 pub struct ProjectDto {
     pub id: String,
@@ -38,6 +45,13 @@ pub struct ProjectDto {
     pub sort_order: i32,
     pub skill_count: usize,
     pub sync_health: SyncHealthDto,
+    pub git_branch: Option<String>,
+    pub knowledge_count: usize,
+    pub domains: Vec<crate::commands::knowledge::ProjectDomainSummaryDto>,
+    pub managed_skill_count: usize,
+    pub unmanaged_skill_count: usize,
+    pub drifted_skill_count: usize,
+    pub connected_agents: Vec<ProjectAgentBadgeDto>,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -58,7 +72,7 @@ pub struct ProjectAgentTargetDto {
     pub is_custom: bool,
 }
 
-fn agent_skill_configs(store: &SkillStore) -> Vec<project_scanner::AgentSkillConfig> {
+pub(crate) fn agent_skill_configs(store: &SkillStore) -> Vec<project_scanner::AgentSkillConfig> {
     let mut grouped: Vec<(String, Vec<(String, String)>)> = Vec::new();
     for adapter in tool_adapters::all_tool_adapters(store) {
         let project_dir = adapter.project_relative_skills_dir().to_string();
@@ -123,7 +137,7 @@ fn read_workspace_skills(
 }
 
 /// Resolve the enabled and disabled skills root directories for a given agent in a workspace.
-fn resolve_agent_skills_roots(
+pub(crate) fn resolve_agent_skills_roots(
     store: &SkillStore,
     rec: &ProjectRecord,
     agent: &str,
@@ -147,7 +161,7 @@ fn resolve_agent_skills_roots(
     Some((skills_root, Some(disabled_root)))
 }
 
-fn project_agent_targets_for_record(
+pub(crate) fn project_agent_targets_for_record(
     store: &SkillStore,
     rec: &ProjectRecord,
 ) -> Vec<ProjectAgentTargetDto> {
@@ -207,6 +221,16 @@ fn project_agent_targets_for_record(
         .collect()
 }
 
+fn detect_git_branch(project_path: &Path) -> Option<String> {
+    let repo = git2::Repository::discover(project_path).ok()?;
+    let head = repo.head().ok()?;
+    if head.is_branch() {
+        return head.shorthand().map(str::to_owned);
+    }
+    head.target()
+        .map(|oid| format!("@{}", &oid.to_string()[..7.min(oid.to_string().len())]))
+}
+
 /// Convert a project record into its DTO, folding the copies of one logical
 /// skill across agents together by relative path.
 fn project_to_dto(
@@ -235,7 +259,6 @@ fn project_to_dto(
         }
     }
 
-    let skill_count = grouped_statuses.len();
     let mut health = SyncHealthDto::default();
     for status in grouped_statuses.values() {
         match status.as_str() {
@@ -246,6 +269,33 @@ fn project_to_dto(
             _ => health.project_only += 1,
         }
     }
+
+    let project_path = Path::new(&rec.path);
+    let git_branch = if missing_modus || rec.workspace_type != "project" {
+        None
+    } else {
+        detect_git_branch(project_path)
+    };
+    let (knowledge_count, domains) = if missing_modus || rec.workspace_type != "project" {
+        (0, Vec::new())
+    } else {
+        crate::commands::knowledge::summarize_project_knowledge(project_path)
+    };
+    let dual = crate::commands::modus_skills::summarize_project_dual_skills(rec, configs);
+    let connected_agents = dual
+        .connected_agents
+        .into_iter()
+        .map(|(key, display_name, skill_count)| ProjectAgentBadgeDto {
+            key,
+            display_name,
+            skill_count,
+        })
+        .collect();
+    let skill_count = if rec.workspace_type == "project" && !missing_modus {
+        dual.managed_count + dual.unmanaged_count
+    } else {
+        grouped_statuses.len()
+    };
 
     ProjectDto {
         id: rec.id.clone(),
@@ -259,6 +309,13 @@ fn project_to_dto(
         sort_order: rec.sort_order,
         skill_count,
         sync_health: health,
+        git_branch,
+        knowledge_count,
+        domains,
+        managed_skill_count: dual.managed_count,
+        unmanaged_skill_count: dual.unmanaged_count,
+        drifted_skill_count: dual.drifted_count,
+        connected_agents,
         created_at: rec.created_at,
         updated_at: rec.updated_at,
     }
@@ -360,7 +417,7 @@ fn remove_symlink_entry(path: &Path) -> Result<(), AppError> {
     sync_engine::remove_target(path).map_err(AppError::io)
 }
 
-fn set_project_skill_enabled_state(
+pub(crate) fn set_project_skill_enabled_state(
     skills_dir: &Path,
     disabled_dir: &Path,
     skill_relative_path: &str,

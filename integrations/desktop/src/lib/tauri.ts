@@ -140,6 +140,18 @@ export interface SyncHealth {
   project_only: number;
 }
 
+export interface ProjectDomainSummary {
+  slug: string;
+  title: string;
+  relative_path: string;
+}
+
+export interface ProjectAgentBadge {
+  key: string;
+  display_name: string;
+  skill_count: number;
+}
+
 export interface Project {
   id: string;
   name: string;
@@ -151,6 +163,13 @@ export interface Project {
   sort_order: number;
   skill_count: number;
   sync_health: SyncHealth;
+  git_branch?: string | null;
+  knowledge_count?: number;
+  domains?: ProjectDomainSummary[];
+  managed_skill_count?: number;
+  unmanaged_skill_count?: number;
+  drifted_skill_count?: number;
+  connected_agents?: ProjectAgentBadge[];
   created_at: number;
   updated_at: number;
 }
@@ -872,3 +891,395 @@ export const scanModusKnowledge = (root: string, includeSnapshots: boolean) =>
   invoke<KnowledgeIndex>("scan_modus_knowledge", { root, includeSnapshots });
 export const getModusKnowledgeDocument = (root: string, path: string) =>
   invoke<string>("get_modus_knowledge_document", { root, path });
+
+// ── Per-project Modus knowledge graph, editor, and cross-project search ──
+
+export interface KnowledgeGraphNode {
+  relative_path: string;
+  path: string;
+  title: string;
+  description: string | null;
+  kind: "overview" | "domain" | "cross_domain" | "reference" | "guide" | "other" | string;
+  group_key: string;
+  out_links: string[];
+  in_links: string[];
+  modified_at: number | null;
+  content_hash: string;
+}
+
+export interface DomainHandoff {
+  from_domain: string;
+  to_domain: string;
+  from_node: string | null;
+  to_node: string | null;
+  summary: string;
+  evidence_path: string | null;
+}
+
+export interface ProjectKnowledgeGraph {
+  project_id: string;
+  project_name: string;
+  project_path: string;
+  knowledge_root: string;
+  nodes: KnowledgeGraphNode[];
+  handoffs: DomainHandoff[];
+  warnings: string[];
+}
+
+export interface ProjectKnowledgeDocument {
+  project_id: string;
+  path: string;
+  relative_path: string;
+  title: string;
+  description: string | null;
+  content: string;
+  content_hash: string;
+  modified_at: number | null;
+}
+
+export interface CrossProjectKnowledgeHit {
+  project_id: string;
+  project_name: string;
+  project_path: string;
+  relative_path: string;
+  title: string;
+  description: string | null;
+  kind: string;
+  snippet: string;
+  modified_at: number | null;
+}
+
+export const getProjectKnowledgeGraph = (projectId: string) =>
+  invoke<ProjectKnowledgeGraph>("get_project_knowledge_graph", { projectId });
+
+export const getProjectKnowledgeDocument = (projectId: string, relativePath: string) =>
+  invoke<ProjectKnowledgeDocument>("get_project_knowledge_document", { projectId, relativePath });
+
+export const saveProjectKnowledgeDocument = (
+  projectId: string,
+  relativePath: string,
+  content: string,
+  expectedHash?: string | null,
+) =>
+  invoke<ProjectKnowledgeDocument>("save_project_knowledge_document", {
+    projectId,
+    relativePath,
+    content,
+    expectedHash: expectedHash ?? null,
+  });
+
+export const searchRegisteredProjectsKnowledge = (query: string, limit?: number) =>
+  invoke<CrossProjectKnowledgeHit[]>("search_registered_projects_knowledge", {
+    query,
+    limit: limit ?? null,
+  });
+
+// ── Modus Dual-Track Project Skills & Skill Groups ──
+
+export interface PlatformSkillStatus {
+  agent: string;
+  agent_display_name: string;
+  relative_skills_dir: string;
+  status: "in_sync" | "outdated" | "disabled" | "not_deployed";
+  enabled: boolean;
+  path: string | null;
+  relative_path: string | null;
+  content_hash: string | null;
+}
+
+export interface ManagedProjectSkill {
+  project_id: string;
+  project_name: string;
+  skill_id: string;
+  name: string;
+  description: string | null;
+  path: string;
+  files: string[];
+  content_hash: string;
+  modified_at: number | null;
+  platforms: PlatformSkillStatus[];
+  group_ids: string[];
+  owners: string[];
+}
+
+export interface UnmanagedProjectSkill {
+  project_id: string;
+  project_name: string;
+  dir_name: string;
+  relative_path: string;
+  name: string;
+  description: string | null;
+  path: string;
+  files: string[];
+  agent: string;
+  agent_display_name: string;
+  enabled: boolean;
+  content_hash: string;
+  modified_at: number | null;
+  has_managed_name_conflict: boolean;
+}
+
+export interface ProjectDualSkills {
+  project_id: string;
+  project_name: string;
+  project_path: string;
+  missing_modus: boolean;
+  agents: ProjectAgentTarget[];
+  managed: ManagedProjectSkill[];
+  unmanaged: UnmanagedProjectSkill[];
+}
+
+export interface ProjectSkillDiff {
+  project_id: string;
+  skill_id: string;
+  agent: string;
+  agent_display_name: string;
+  modus_path: string;
+  platform_path: string;
+  modus_content: string;
+  platform_content: string;
+  modus_hash: string;
+  platform_hash: string;
+  platform_enabled: boolean;
+}
+
+export interface DualSkillDocument {
+  project_id: string;
+  managed: boolean;
+  skill_id: string;
+  agent: string | null;
+  name: string;
+  description: string | null;
+  filename: string;
+  content: string;
+  content_hash: string;
+  path: string;
+}
+
+export interface DualSkillItemRef {
+  project_id: string;
+  managed: boolean;
+  skill_id: string;
+  agent?: string | null;
+}
+
+export interface AdoptPlatformSkillItem {
+  agent: string;
+  relative_path: string;
+}
+
+export interface SkillCopySourceInput {
+  source_kind: "project_managed" | "project_unmanaged" | "staged_center";
+  project_id?: string | null;
+  skill_id: string;
+  agent?: string | null;
+}
+
+export interface SkillCopyPlanItem {
+  source_label: string;
+  source_skill_id: string;
+  target_project_id: string;
+  target_project_name: string;
+  target_skill_id: string;
+  action: "copy" | "reuse" | "rename";
+  reason: string;
+}
+
+export interface SkillGroupMemberRef {
+  project_id: string;
+  skill_id: string;
+  display_name: string;
+}
+
+export interface ProjectSkillGroup {
+  id: string;
+  name: string;
+  description: string | null;
+  members: SkillGroupMemberRef[];
+  created_at: number;
+  updated_at: number;
+}
+
+export interface SaveProjectSkillGroupInput {
+  id?: string | null;
+  name: string;
+  description?: string | null;
+  members: SkillGroupMemberRef[];
+}
+
+export interface SkillGroupUndoPlanItem {
+  project_id: string;
+  project_name: string;
+  skill_id: string;
+  action: "remove" | "keep_shared" | "keep_manual";
+  remaining_owners: string[];
+}
+
+export interface BatchActionResult {
+  succeeded: number;
+  failed: string[];
+}
+
+export const getProjectDualSkills = (projectId: string) =>
+  invoke<ProjectDualSkills>("get_project_dual_skills", { projectId });
+
+export const getAllProjectsDualSkills = () =>
+  invoke<ProjectDualSkills[]>("get_all_projects_dual_skills");
+
+export const readDualSkillDocument = (
+  projectId: string,
+  managed: boolean,
+  skillId: string,
+  agent?: string | null,
+) =>
+  invoke<DualSkillDocument>("read_dual_skill_document", {
+    projectId,
+    managed,
+    skillId,
+    agent: agent ?? null,
+  });
+
+export const saveDualSkillDocument = (
+  projectId: string,
+  managed: boolean,
+  skillId: string,
+  agent: string | null,
+  description: string | null,
+  content: string,
+  expectedHash?: string | null,
+) =>
+  invoke<DualSkillDocument>("save_dual_skill_document", {
+    projectId,
+    managed,
+    skillId,
+    agent,
+    description,
+    content,
+    expectedHash: expectedHash ?? null,
+  });
+
+export const batchUpdateDualSkillDescriptions = (
+  items: DualSkillItemRef[],
+  description: string,
+) =>
+  invoke<BatchActionResult>("batch_update_dual_skill_descriptions", {
+    items,
+    description,
+  });
+
+export const readProjectSkillDiff = (projectId: string, skillId: string, agent: string) =>
+  invoke<ProjectSkillDiff>("read_project_skill_diff", { projectId, skillId, agent });
+
+export const deployModusSkillsToPlatforms = (
+  projectId: string,
+  skillIds: string[],
+  agents: string[],
+) =>
+  invoke<BatchActionResult>("deploy_modus_skills_to_platforms", {
+    projectId,
+    skillIds,
+    agents,
+  });
+
+export const withdrawPlatformSkills = (
+  projectId: string,
+  skillIds: string[],
+  agents: string[],
+) =>
+  invoke<BatchActionResult>("withdraw_platform_skills", {
+    projectId,
+    skillIds,
+    agents,
+  });
+
+export const pullPlatformSkillToModus = (projectId: string, skillId: string, agent: string) =>
+  invoke<void>("pull_platform_skill_to_modus", { projectId, skillId, agent });
+
+export const adoptPlatformSkillsToModus = (
+  projectId: string,
+  items: AdoptPlatformSkillItem[],
+  overwriteExisting = false,
+) =>
+  invoke<BatchActionResult>("adopt_platform_skills_to_modus", {
+    projectId,
+    items,
+    overwriteExisting,
+  });
+
+export const toggleDualProjectSkill = (
+  projectId: string,
+  managed: boolean,
+  skillId: string,
+  agent: string,
+  enabled: boolean,
+) =>
+  invoke<void>("toggle_dual_project_skill", {
+    projectId,
+    managed,
+    skillId,
+    agent,
+    enabled,
+  });
+
+export const deleteDualProjectSkills = (items: DualSkillItemRef[]) =>
+  invoke<BatchActionResult>("delete_dual_project_skills", { items });
+
+export const planCopySkillsToProjects = (
+  sources: SkillCopySourceInput[],
+  targetProjectIds: string[],
+) =>
+  invoke<SkillCopyPlanItem[]>("plan_copy_skills_to_projects", {
+    sources,
+    targetProjectIds,
+  });
+
+export const copySkillsToProjects = (
+  sources: SkillCopySourceInput[],
+  targetProjectIds: string[],
+  ownerId?: string | null,
+  deployAgents?: string[] | null,
+) =>
+  invoke<BatchActionResult>("copy_skills_to_projects", {
+    sources,
+    targetProjectIds,
+    ownerId: ownerId ?? null,
+    deployAgents: deployAgents ?? null,
+  });
+
+export const getProjectSkillGroups = () =>
+  invoke<ProjectSkillGroup[]>("get_project_skill_groups");
+
+export const saveProjectSkillGroup = (input: SaveProjectSkillGroupInput) =>
+  invoke<ProjectSkillGroup>("save_project_skill_group", { input });
+
+export const deleteProjectSkillGroup = (groupId: string) =>
+  invoke<void>("delete_project_skill_group", { groupId });
+
+export const planApplyProjectSkillGroup = (groupId: string, targetProjectIds: string[]) =>
+  invoke<SkillCopyPlanItem[]>("plan_apply_project_skill_group", {
+    groupId,
+    targetProjectIds,
+  });
+
+export const applyProjectSkillGroup = (
+  groupId: string,
+  targetProjectIds: string[],
+  deployAgents?: string[] | null,
+) =>
+  invoke<BatchActionResult>("apply_project_skill_group", {
+    groupId,
+    targetProjectIds,
+    deployAgents: deployAgents ?? null,
+  });
+
+export const planUndoProjectSkillGroup = (groupId: string, projectIds?: string[] | null) =>
+  invoke<SkillGroupUndoPlanItem[]>("plan_undo_project_skill_group", {
+    groupId,
+    projectIds: projectIds ?? null,
+  });
+
+export const undoProjectSkillGroup = (groupId: string, projectIds?: string[] | null) =>
+  invoke<BatchActionResult>("undo_project_skill_group", {
+    groupId,
+    projectIds: projectIds ?? null,
+  });

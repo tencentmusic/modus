@@ -5,6 +5,7 @@ import { cn } from "../utils";
 interface SkillMarkdownProps {
   content: string;
   className?: string;
+  onRelativeLinkClick?: (href: string) => void;
 }
 
 // remark-gfm's autolink step compiles a regex with lookbehind on every render.
@@ -34,7 +35,7 @@ function stripMarkdownFrontmatter(content: string) {
   return rest.slice(closing.index + closing[0].length).trimStart();
 }
 
-export function SkillMarkdown({ content, className }: SkillMarkdownProps) {
+export function SkillMarkdown({ content, className, onRelativeLinkClick }: SkillMarkdownProps) {
   const markdown = stripMarkdownFrontmatter(content);
 
   return (
@@ -63,15 +64,25 @@ export function SkillMarkdown({ content, className }: SkillMarkdownProps) {
           p: ({ className, ...props }) => (
             <p className={cn("mb-4 text-[13px] leading-6 text-secondary", className)} {...props} />
           ),
-          a: ({ className, href, ...props }) => {
+          a: ({ className, href, onClick, ...props }) => {
             const dangerous = /^(javascript|vbscript|data):/i;
-            const safeHref = href && !dangerous.test(href.trim()) ? href : undefined;
+            const trimmed = href?.trim() ?? "";
+            const safeHref = trimmed && !dangerous.test(trimmed) ? trimmed : undefined;
+            const isExternal = safeHref ? /^(https?:|mailto:)/i.test(safeHref) : false;
+            const isInternal = Boolean(safeHref && !isExternal && !safeHref.startsWith("#") && onRelativeLinkClick);
             return (
               <a
-                className={cn("text-accent-light underline decoration-accent-border underline-offset-4", className)}
+                className={cn("text-accent-light underline decoration-accent-border underline-offset-4 cursor-pointer", className)}
                 href={safeHref}
-                target="_blank"
-                rel="noreferrer"
+                target={isInternal ? undefined : "_blank"}
+                rel={isInternal ? undefined : "noreferrer"}
+                onClick={(event) => {
+                  onClick?.(event);
+                  if (isInternal && safeHref && onRelativeLinkClick) {
+                    event.preventDefault();
+                    onRelativeLinkClick(safeHref);
+                  }
+                }}
                 {...props}
               />
             );
