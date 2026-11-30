@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ZoomIn,
@@ -15,9 +15,14 @@ import { useThemeContext } from "../../context/ThemeContext";
 import { cn } from "../../utils";
 import {
   buildKnowledgeHierarchy,
-  type KnowledgeHierarchy,
   type KnowledgeKind,
 } from "./knowledgeHierarchy";
+import {
+  ForceGraphSimulation,
+  type SimBounds,
+  type SimEdgeInput,
+  type SimNodeInput,
+} from "./starMapPhysics";
 
 export type StarMapMode = "hierarchy" | "handoffs" | "refs";
 
@@ -33,36 +38,50 @@ interface Point {
   y: number;
 }
 
+interface CameraTransform {
+  x: number;
+  y: number;
+  scale: number;
+}
+
 interface EdgeDraw {
   id: string;
   from: string;
   to: string;
   handoff?: DomainHandoff;
+  /** 是否为域间弱关联丝线（用于在层级模式下构建自然星团而非机械车轮） */
+  isCrossHint?: boolean;
+  /** 仅双向边或域间协作边使用轻柔弧度，主结构线保持极简纤细直线 */
+  curveSign: number;
 }
 
-interface LayoutResult {
-  positions: Map<string, Point>;
-  ringRadii: Map<number, number>;
-  center: Point;
+interface ScreenRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
-function kindRadius(kind: KnowledgeKind): number {
+/**
+ * Obsidian 风格克制节点比例：小巧、哑光、留白充足，靠尺寸层级区分枢纽与叶子。
+ */
+function kindBaseRadius(kind: KnowledgeKind): number {
   switch (kind) {
     case "overview":
-      return 10;
+      return 7.5;
     case "domain":
-      return 8;
+      return 5.4;
     case "cross_domain":
     case "constraint":
-      return 6.5;
+      return 4.5;
     case "guide":
-      return 6;
+      return 4.2;
     case "reference":
     case "module":
     case "business":
-      return 5.5;
+      return 3.6;
     default:
-      return 5;
+      return 3.4;
   }
 }
 
@@ -72,25 +91,27 @@ function readThemePalette(isDark: boolean) {
     styles.getPropertyValue(name).trim() || fallback;
 
   return {
-    bg: token("--color-bg", isDark ? "#0C0C0F" : "#FAFAFA"),
+    isDark,
+    bg: token("--color-bg", isDark ? "#0D0E11" : "#FAFAFB"),
     surface: token("--color-surface", isDark ? "#18181B" : "#FFFFFF"),
-    accent: token("--color-accent", isDark ? "#10B981" : "#059669"),
+    accent: token("--color-accent", isDark ? "#34D399" : "#10B981"),
     textPrimary: token("--color-text-primary", isDark ? "#F4F4F5" : "#18181B"),
-    textMuted: token("--color-text-muted", isDark ? "#A1A1AA" : "#71717A"),
-    ringGuide: isDark ? "rgba(161, 161, 170, 0.14)" : "rgba(113, 113, 122, 0.16)",
-    edgeBase: isDark ? "rgba(161, 161, 170, 0.28)" : "rgba(113, 113, 122, 0.28)",
-    edgeDim: isDark ? "rgba(161, 161, 170, 0.08)" : "rgba(113, 113, 122, 0.08)",
-    domainColor: isDark ? "#38BDF8" : "#0284C7",
-    referenceColor: isDark ? "#60A5FA" : "#2563EB",
-    moduleColor: isDark ? "#A78BFA" : "#7C3AED",
-    businessColor: isDark ? "#FBBF24" : "#D97706",
-    constraintColor: isDark ? "#FB7185" : "#E11D48",
-    crossDomainColor: isDark ? "#C084FC" : "#9333EA",
-    guideColor: isDark ? "#F59E0B" : "#B45309",
+    textSecondary: isDark ? "#A1A1AA" : "#52525B",
+    textMuted: token("--color-text-muted", isDark ? "#71717A" : "#71717A"),
+    gridDot: isDark ? "rgba(161, 161, 170, 0.08)" : "rgba(113, 113, 122, 0.10)",
+    edgeBase: isDark ? "rgba(161, 161, 170, 0.17)" : "rgba(113, 113, 122, 0.19)",
+    edgeCross: isDark ? "rgba(161, 161, 170, 0.08)" : "rgba(113, 113, 122, 0.09)",
+    edgeDim: isDark ? "rgba(161, 161, 170, 0.045)" : "rgba(113, 113, 122, 0.055)",
+    edgeActive: isDark ? "rgba(52, 211, 153, 0.72)" : "rgba(16, 185, 129, 0.68)",
+    domainColor: isDark ? "#38BDF8" : "#0EA5E9",
+    referenceColor: isDark ? "#60A5FA" : "#3B82F6",
+    moduleColor: isDark ? "#A78BFA" : "#8B5CF6",
+    businessColor: isDark ? "#FBBF24" : "#F59E0B",
+    constraintColor: isDark ? "#FB7185" : "#F43F5E",
+    crossDomainColor: isDark ? "#C084FC" : "#A855F7",
+    guideColor: isDark ? "#F59E0B" : "#D97706",
     otherColor: isDark ? "#A1A1AA" : "#71717A",
-    nodeStroke: isDark ? "#18181B" : "#FFFFFF",
-    badgeBg: isDark ? "#27272A" : "#F4F4F5",
-    badgeBorder: isDark ? "rgba(161, 161, 170, 0.35)" : "rgba(113, 113, 122, 0.32)",
+    labelHalo: isDark ? "rgba(13, 14, 17, 0.90)" : "rgba(250, 250, 251, 0.94)",
   };
 }
 
@@ -120,185 +141,20 @@ function colorForKind(
   }
 }
 
-/**
- * 按真实父子层级计算同心径向树布局：
- * - 第 0 层（总览）居中，第 1 层（业务域 / 约束 / 跨领域）分布在内环，第 2/3/... 层沿父节点扇区逐层向外展开；
- * - 根据每层可见节点数动态扩展环半径，避免节点重叠成实心圆环。
- */
-function computeRadialTreeLayout(
-  hierarchy: KnowledgeHierarchy,
-  visibleSet: Set<string>,
-  width: number,
-  height: number,
-  mode: StarMapMode
-): LayoutResult {
-  const cx = width / 2;
-  const cy = height / 2;
-  const positions = new Map<string, Point>();
-  const ringRadii = new Map<number, number>();
-  const minDim = Math.min(width, height);
-
-  if (visibleSet.size === 0) {
-    return { positions, ringRadii, center: { x: cx, y: cy } };
-  }
-
-  // 域间协作模式：将参与协作的领域节点均匀排布在单环上，便于看清方向箭头
-  if (mode === "handoffs") {
-    const list = Array.from(visibleSet).sort();
-    const r = Math.max(115, Math.min(190, minDim * 0.34));
-    ringRadii.set(1, r);
-    list.forEach((path, idx) => {
-      if (list.length === 1) {
-        positions.set(path, { x: cx, y: cy });
-      } else {
-        const angle = (idx / list.length) * Math.PI * 2 - Math.PI / 2;
-        positions.set(path, {
-          x: cx + Math.cos(angle) * r,
-          y: cy + Math.sin(angle) * r,
-        });
-      }
-    });
-    return { positions, ringRadii, center: { x: cx, y: cy } };
-  }
-
-  const visibleRoots = hierarchy.roots.filter((r) => visibleSet.has(r));
-  // 若筛选后根节点不可见（例如 refs 仅聚焦模式），则取所有无可见父节点的项作为临时根
-  const effectiveRoots =
-    visibleRoots.length > 0
-      ? visibleRoots
-      : Array.from(visibleSet).filter((p) => {
-          const parent = hierarchy.parentByPath.get(p);
-          return !parent || !visibleSet.has(parent);
-        });
-
-  const visibleChildren = (path: string): string[] =>
-    (hierarchy.childrenByPath.get(path) ?? []).filter((c) => visibleSet.has(c));
-
-  // 统计每个可见深度的节点数量，以便按弧长动态计算每环半径
-  const countByDepth = new Map<number, number>();
-  const localDepth = new Map<string, number>();
-  const queue: Array<{ path: string; depth: number }> = effectiveRoots.map((path) => ({
-    path,
-    depth: 0,
-  }));
-  const visited = new Set<string>();
-  while (queue.length > 0) {
-    const current = queue.shift()!;
-    if (visited.has(current.path)) continue;
-    visited.add(current.path);
-    localDepth.set(current.path, current.depth);
-    countByDepth.set(current.depth, (countByDepth.get(current.depth) ?? 0) + 1);
-    for (const child of visibleChildren(current.path)) {
-      queue.push({ path: child, depth: current.depth + 1 });
-    }
-  }
-
-  // 计算每层的理想环半径
-  const maxLocalDepth = Math.max(0, ...Array.from(countByDepth.keys()));
-  const baseStep = Math.max(92, Math.min(126, minDim * 0.25));
-  let prevRadius = effectiveRoots.length > 1 ? 38 : 0;
-  if (effectiveRoots.length > 1) {
-    ringRadii.set(0, prevRadius);
-  }
-  for (let d = 1; d <= maxLocalDepth; d += 1) {
-    const count = countByDepth.get(d) ?? 1;
-    const minSpacing = d === 1 ? 66 : d === 2 ? 46 : 38;
-    const minByArc = (count * minSpacing) / (Math.PI * 2);
-    const radius = Math.max(prevRadius + baseStep, minByArc);
-    ringRadii.set(d, radius);
-    prevRadius = radius;
-  }
-
-  // 计算可见子树权重，避免单个超大分支把折叠的兄弟节点挤成一团
-  const weightCache = new Map<string, number>();
-  const getWeight = (path: string): number => {
-    const cached = weightCache.get(path);
-    if (cached !== undefined) return cached;
-    const children = visibleChildren(path);
-    if (children.length === 0) {
-      weightCache.set(path, 1);
-      return 1;
-    }
-    const rawSum = children.reduce((sum, c) => sum + getWeight(c), 0);
-    // 温和压缩大子树权重，让 L1 环分布仍保持均衡
-    const weight = Math.max(1.2, Math.min(rawSum, 1 + Math.pow(rawSum, 0.78)));
-    weightCache.set(path, weight);
-    return weight;
-  };
-
-  const placeSubtree = (path: string, startAngle: number, endAngle: number, depth: number) => {
-    const midAngle = (startAngle + endAngle) / 2;
-    if (depth === 0 && effectiveRoots.length === 1) {
-      positions.set(path, { x: cx, y: cy });
-    } else {
-      const r = ringRadii.get(depth) ?? depth * baseStep;
-      positions.set(path, {
-        x: cx + Math.cos(midAngle) * r,
-        y: cy + Math.sin(midAngle) * r,
-      });
-    }
-
-    const children = visibleChildren(path);
-    if (children.length === 0) return;
-
-    const totalWeight = children.reduce((sum, c) => sum + getWeight(c), 0);
-    // 当 L1 只有一个分支被展开而其他分支折叠时，给展开分支适当放宽外环扇区，避免 L2 子节点太挤
-    let span = endAngle - startAngle;
-    if (depth === 1 && children.length >= 4) {
-      const desiredArc = children.length * 42;
-      const nextR = ringRadii.get(depth + 1) ?? (depth + 1) * baseStep;
-      const desiredSpan = Math.min(Math.PI * 1.15, desiredArc / Math.max(nextR, 1));
-      if (desiredSpan > span) {
-        span = desiredSpan;
-      }
-    }
-    let cursor = midAngle - span / 2;
-    for (const child of children) {
-      const share = (getWeight(child) / Math.max(totalWeight, 1)) * span;
-      placeSubtree(child, cursor, cursor + share, depth + 1);
-      cursor += share;
-    }
-  };
-
-  if (effectiveRoots.length === 1) {
-    placeSubtree(effectiveRoots[0], -Math.PI / 2, Math.PI * 1.5, 0);
-  } else {
-    const totalWeight = effectiveRoots.reduce((sum, r) => sum + getWeight(r), 0);
-    let cursor = -Math.PI / 2;
-    for (const root of effectiveRoots) {
-      const share = (getWeight(root) / Math.max(totalWeight, 1)) * Math.PI * 2;
-      placeSubtree(root, cursor, cursor + share, 0);
-      cursor += share;
-    }
-  }
-
-  return { positions, ringRadii, center: { x: cx, y: cy } };
-}
-
-function computeFitTransform(
-  positions: Map<string, Point>,
+function computeFitFromBounds(
+  bounds: SimBounds | null,
   width: number,
   height: number
-): { x: number; y: number; scale: number } {
-  if (positions.size === 0 || width <= 0 || height <= 0) {
-    return { x: 0, y: 0, scale: 1 };
+): CameraTransform {
+  if (!bounds || width <= 0 || height <= 0) {
+    return { x: width / 2, y: height / 2, scale: 1 };
   }
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-  for (const p of positions.values()) {
-    if (p.x < minX) minX = p.x;
-    if (p.x > maxX) maxX = p.x;
-    if (p.y < minY) minY = p.y;
-    if (p.y > maxY) maxY = p.y;
-  }
-  const pad = 64;
-  const spanX = Math.max(maxX - minX + pad * 2, 120);
-  const spanY = Math.max(maxY - minY + pad * 2, 120);
-  const scale = Math.max(0.28, Math.min(1.15, Math.min(width / spanX, height / spanY)));
-  const midX = (minX + maxX) / 2;
-  const midY = (minY + maxY) / 2;
+  const pad = 62;
+  const spanX = Math.max(bounds.maxX - bounds.minX + pad * 2, 200);
+  const spanY = Math.max(bounds.maxY - bounds.minY + pad * 2, 200);
+  const scale = Math.max(0.28, Math.min(1.08, Math.min(width / spanX, height / spanY)));
+  const midX = (bounds.minX + bounds.maxX) / 2;
+  const midY = (bounds.minY + bounds.maxY) / 2;
   return {
     x: width / 2 - midX * scale,
     y: height / 2 - midY * scale,
@@ -306,31 +162,63 @@ function computeFitTransform(
   };
 }
 
-function drawRoundedRect(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  const radius = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + radius, y);
-  ctx.arcTo(x + w, y, x + w, y + h, radius);
-  ctx.arcTo(x + w, y + h, x, y + h, radius);
-  ctx.arcTo(x, y + h, x, y, radius);
-  ctx.arcTo(x, y, x + w, y, radius);
-  ctx.closePath();
+function rectsOverlap(a: ScreenRect, b: ScreenRect): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
-function pointToSegmentDist(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const lenSq = dx * dx + dy * dy;
-  if (lenSq === 0) return Math.hypot(px - ax, py - ay);
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
-  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+function hashUnit(key: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i += 1) {
+    h ^= key.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+function quadraticControlPoint(p1: Point, p2: Point, curveSign: number): Point {
+  const mx = (p1.x + p2.x) / 2;
+  const my = (p1.y + p2.y) / 2;
+  if (curveSign === 0) return { x: mx, y: my };
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const bend = Math.min(28, len * 0.13) * curveSign;
+  return {
+    x: mx - (dy / len) * bend,
+    y: my + (dx / len) * bend,
+  };
+}
+
+function pointToQuadraticDist(px: number, py: number, p1: Point, ctrl: Point, p2: Point): number {
+  let best = Infinity;
+  const steps = 12;
+  let prevX = p1.x;
+  let prevY = p1.y;
+  for (let i = 1; i <= steps; i += 1) {
+    const t = i / steps;
+    const inv = 1 - t;
+    const cx = inv * inv * p1.x + 2 * inv * t * ctrl.x + t * t * p2.x;
+    const cy = inv * inv * p1.y + 2 * inv * t * ctrl.y + t * t * p2.y;
+    const dx = cx - prevX;
+    const dy = cy - prevY;
+    const lenSq = dx * dx + dy * dy;
+    const u = lenSq === 0 ? 0 : Math.max(0, Math.min(1, ((px - prevX) * dx + (py - prevY) * dy) / lenSq));
+    const d = Math.hypot(px - (prevX + u * dx), py - (prevY + u * dy));
+    if (d < best) best = d;
+    prevX = cx;
+    prevY = cy;
+  }
+  return best;
+}
+
+/** 估算中英文标题横向半宽，为力导向防重叠预留优雅呼吸空间 */
+function estimateLabelHalfWidth(title: string): number {
+  const capped = title.slice(0, 14);
+  let width = 0;
+  for (let i = 0; i < capped.length; i += 1) {
+    width += capped.charCodeAt(i) > 255 ? 11 : 6;
+  }
+  return Math.max(26, width / 2 + 8);
 }
 
 export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }: Props) {
@@ -350,26 +238,30 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
   const [selectedHandoffIdx, setSelectedHandoffIdx] = useState<number | null>(null);
 
-  const transformRef = useRef({ x: 0, y: 0, scale: 1 });
-  const positionsRef = useRef<Map<string, Point>>(new Map());
-  const ringRadiiRef = useRef<Map<number, number>>(new Map());
-  const centerRef = useRef<Point>({ x: 280, y: 210 });
+  const simRef = useRef<ForceGraphSimulation>(new ForceGraphSimulation());
+  const transformRef = useRef<CameraTransform>({ x: 280, y: 210, scale: 1 });
+  const targetTransformRef = useRef<CameraTransform>({ x: 280, y: 210, scale: 1 });
+  const autoFitRef = useRef(true);
+  const prevModeRef = useRef<StarMapMode>(mode);
+  const prevNodesKeyRef = useRef<string>("");
+  const rafIdRef = useRef<number | null>(null);
+  const lastFrameTimeRef = useRef<number>(0);
+
   const dragRef = useRef<
     | { kind: "pan"; startX: number; startY: number; origX: number; origY: number; moved: boolean }
-    | { kind: "node"; path: string; moved: boolean }
+    | { kind: "node"; path: string; startX: number; startY: number; moved: boolean }
     | null
   >(null);
-  const [renderTick, setRenderTick] = useState(0);
 
   const hierarchy = useMemo(() => buildKnowledgeHierarchy(nodes), [nodes]);
 
-  // 小型知识库默认展开全部层级；大型知识库默认按层级渐进展开，避免 200+ 节点重叠
+  // 小型知识库默认展开全部层级；大型知识库默认按层级渐进展开，避免 200+ 节点拥挤
   const nodesKey = useMemo(() => nodes.map((n) => n.relative_path).join("|"), [nodes]);
   const expandAll =
     expandAllOverride?.nodesKey === nodesKey ? expandAllOverride.value : nodes.length <= 24;
   const collapseScope = `${nodesKey}::${selectedPath ?? ""}`;
 
-  // Measure container dynamically
+  // 动态测量容器尺寸
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -396,11 +288,9 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
     const set = new Set<string>();
     const isManuallyCollapsed = (path: string) =>
       manualCollapsed.has(`${collapseScope}::${path}`);
-    // 根节点始终展开，确保 L1 业务域与规范直接可见
     for (const r of hierarchy.roots) {
       set.add(r);
     }
-    // 自动展开选中节点所在祖先链及自身，点击任意文档即可在图中展开对应层级
     for (const p of activeAncestors) {
       if (!isManuallyCollapsed(p)) {
         set.add(p);
@@ -419,12 +309,75 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
     return set;
   }, [manualCollapsed, collapseScope, hierarchy, activeAncestors, expandAll, nodes]);
 
+  // 域间协作关系：优先使用 architecture-overview.md 解析出的显式协作表；
+  // 若总览文档未提供标准表格或未解析出有效节点边，则自动从各业务域子文档之间的跨领域真实引用聚合生成。
+  const effectiveHandoffs = useMemo<DomainHandoff[]>(() => {
+    const explicit = handoffs.filter(
+      (h) => h.from_node && h.to_node && h.from_node !== h.to_node
+    );
+    if (explicit.length > 0) return explicit;
+
+    const domainRootFor = (path: string): string | null => {
+      const chain = hierarchy.getAncestorChain(path);
+      for (const p of chain) {
+        if (hierarchy.kindByPath.get(p) === "domain") return p;
+      }
+      return null;
+    };
+
+    const grouped = new Map<
+      string,
+      { fromNode: string; toNode: string; count: number; samples: string[]; evidencePath: string }
+    >();
+
+    for (const node of nodes) {
+      const fromDom = domainRootFor(node.relative_path);
+      if (!fromDom) continue;
+      for (const target of node.out_links) {
+        const toDom = domainRootFor(target);
+        if (!toDom || toDom === fromDom) continue;
+        const key = `${fromDom}=>${toDom}`;
+        const existing = grouped.get(key);
+        const targetTitle = hierarchy.nodeByPath.get(target)?.title ?? target;
+        if (existing) {
+          existing.count += 1;
+          if (existing.samples.length < 3 && !existing.samples.includes(targetTitle)) {
+            existing.samples.push(targetTitle);
+          }
+        } else {
+          grouped.set(key, {
+            fromNode: fromDom,
+            toNode: toDom,
+            count: 1,
+            samples: [targetTitle],
+            evidencePath: node.relative_path,
+          });
+        }
+      }
+    }
+
+    return Array.from(grouped.values())
+      .sort((a, b) => b.count - a.count)
+      .map((item) => {
+        const fromTitle = hierarchy.nodeByPath.get(item.fromNode)?.title ?? item.fromNode;
+        const toTitle = hierarchy.nodeByPath.get(item.toNode)?.title ?? item.toNode;
+        return {
+          from_domain: fromTitle,
+          to_domain: toTitle,
+          from_node: item.fromNode,
+          to_node: item.toNode,
+          summary: `${item.count} 处跨领域引用（涉及：${item.samples.join("、")}）`,
+          evidence_path: item.evidencePath,
+        };
+      });
+  }, [handoffs, nodes, hierarchy]);
+
   const edges = useMemo<EdgeDraw[]>(() => {
-    const out: EdgeDraw[] = [];
+    const raw: Array<Omit<EdgeDraw, "curveSign">> = [];
     if (mode === "handoffs") {
-      handoffs.forEach((h, idx) => {
+      effectiveHandoffs.forEach((h, idx) => {
         if (h.from_node && h.to_node && h.from_node !== h.to_node) {
-          out.push({
+          raw.push({
             id: `handoff-${idx}`,
             from: h.from_node,
             to: h.to_node,
@@ -432,35 +385,64 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
           });
         }
       });
-      return out;
-    }
-
-    if (mode === "refs") {
+    } else if (mode === "refs") {
       for (const node of nodes) {
         for (const target of node.out_links) {
-          out.push({
-            id: `ref:${node.relative_path}->${target}`,
-            from: node.relative_path,
-            to: target,
+          if (target !== node.relative_path) {
+            raw.push({
+              id: `ref:${node.relative_path}->${target}`,
+              from: node.relative_path,
+              to: target,
+            });
+          }
+        }
+      }
+    } else {
+      // 层级父子主干连线
+      for (const node of nodes) {
+        const parent = hierarchy.parentByPath.get(node.relative_path);
+        if (parent) {
+          raw.push({
+            id: `tree:${parent}->${node.relative_path}`,
+            from: parent,
+            to: node.relative_path,
           });
         }
       }
-      return out;
-    }
-
-    // hierarchy 模式：严格按真实文档父子层级连线，不再将所有子文档直接连到总览
-    for (const node of nodes) {
-      const parent = hierarchy.parentByPath.get(node.relative_path);
-      if (parent) {
-        out.push({
-          id: `tree:${parent}->${node.relative_path}`,
-          from: parent,
-          to: node.relative_path,
+      // 叠加真实域间协作弱丝线，让相关业务域在力导向中自然成簇，打破机械星形车轮感
+      const seenCross = new Set<string>();
+      for (const h of effectiveHandoffs) {
+        if (!h.from_node || !h.to_node || h.from_node === h.to_node) continue;
+        const pair =
+          h.from_node < h.to_node ? `${h.from_node}::${h.to_node}` : `${h.to_node}::${h.from_node}`;
+        if (seenCross.has(pair)) continue;
+        seenCross.add(pair);
+        raw.push({
+          id: `cross:${pair}`,
+          from: h.from_node,
+          to: h.to_node,
+          isCrossHint: true,
         });
       }
     }
-    return out;
-  }, [mode, nodes, handoffs, hierarchy]);
+
+    const pairKey = (a: string, b: string) => `${a}=>${b}`;
+    const directedSet = new Set(raw.filter((e) => !e.isCrossHint).map((e) => pairKey(e.from, e.to)));
+
+    return raw.map((e) => {
+      if (e.isCrossHint) {
+        return { ...e, curveSign: 0 };
+      }
+      const hasReverse = directedSet.has(pairKey(e.to, e.from));
+      let curveSign = 0;
+      if (hasReverse) {
+        curveSign = 1.05;
+      } else if (mode === "handoffs") {
+        curveSign = 0.45;
+      }
+      return { ...e, curveSign };
+    });
+  }, [mode, nodes, effectiveHandoffs, hierarchy]);
 
   const visibleNodeSet = useMemo(() => {
     if (mode === "handoffs") {
@@ -493,7 +475,6 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
       return new Set(nodes.map((n) => n.relative_path));
     }
 
-    // hierarchy 模式
     if (focusOnly && selectedPath) {
       const focused = new Set<string>(activeAncestors);
       for (const child of hierarchy.childrenByPath.get(selectedPath) ?? []) {
@@ -522,240 +503,48 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
     return visible;
   }, [mode, edges, focusOnly, selectedPath, nodes, hierarchy, expandedBranchSet, activeAncestors]);
 
-  const visibleKey = useMemo(
-    () => Array.from(visibleNodeSet).sort().join("|"),
-    [visibleNodeSet]
-  );
+  const degreeMap = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const edge of edges) {
+      if (!visibleNodeSet.has(edge.from) || !visibleNodeSet.has(edge.to)) continue;
+      map.set(edge.from, (map.get(edge.from) ?? 0) + 1);
+      map.set(edge.to, (map.get(edge.to) ?? 0) + 1);
+    }
+    return map;
+  }, [edges, visibleNodeSet]);
 
-  // 可见层级集合或画布尺寸变化时重算同心径向树布局并自动居中适配缩放
+  const renderStateRef = useRef({
+    nodes,
+    edges,
+    visibleNodeSet,
+    selectedPath,
+    hoveredPath,
+    selectedHandoffIdx,
+    mode,
+    canvasSize,
+    resolvedTheme,
+    hierarchy,
+    activeAncestorSet,
+    expandedBranchSet,
+    degreeMap,
+  });
+
   useEffect(() => {
-    const layout = computeRadialTreeLayout(
-      hierarchy,
+    renderStateRef.current = {
+      nodes,
+      edges,
       visibleNodeSet,
-      canvasSize.width,
-      canvasSize.height,
-      mode
-    );
-    positionsRef.current = layout.positions;
-    ringRadiiRef.current = layout.ringRadii;
-    centerRef.current = layout.center;
-    transformRef.current = computeFitTransform(
-      layout.positions,
-      canvasSize.width,
-      canvasSize.height
-    );
-  }, [hierarchy, visibleKey, visibleNodeSet, canvasSize.width, canvasSize.height, mode]);
-
-  // Draw crisp 2D hierarchical dot-and-line star-map
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = canvasSize.width * dpr;
-    canvas.height = canvasSize.height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const palette = readThemePalette(resolvedTheme === "dark");
-    ctx.clearRect(0, 0, canvasSize.width, canvasSize.height);
-    ctx.fillStyle = palette.bg;
-    ctx.fillRect(0, 0, canvasSize.width, canvasSize.height);
-
-    const { x: tx, y: ty, scale } = transformRef.current;
-    ctx.save();
-    ctx.translate(tx, ty);
-    ctx.scale(scale, scale);
-
-    // 1. 同心层级引导环（让层级深度在视觉上一目了然）
-    if (mode === "hierarchy" && ringRadiiRef.current.size > 0) {
-      const center = centerRef.current;
-      ctx.save();
-      ctx.setLineDash([4, 5]);
-      ctx.lineWidth = 1 / Math.max(scale, 0.5);
-      ctx.strokeStyle = palette.ringGuide;
-      ctx.fillStyle = palette.textMuted;
-      ctx.font = `500 ${Math.max(9, Math.round(10 / Math.max(scale, 0.65)))}px -apple-system, BlinkMacSystemFont, sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-
-      for (const [depth, r] of ringRadiiRef.current.entries()) {
-        if (depth === 0 || r <= 0) continue;
-        ctx.beginPath();
-        ctx.arc(center.x, center.y, r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.globalAlpha = 0.55;
-        ctx.fillText(`L${depth}`, center.x, center.y - r - 4);
-        ctx.globalAlpha = 1;
-      }
-      ctx.restore();
-    }
-
-    const activeFocus = hoveredPath || selectedPath;
-    const connectedSet = new Set<string>();
-    if (activeFocus) {
-      connectedSet.add(activeFocus);
-      for (const p of hierarchy.getAncestorChain(activeFocus)) {
-        connectedSet.add(p);
-      }
-      for (const edge of edges) {
-        if (edge.from === activeFocus) connectedSet.add(edge.to);
-        if (edge.to === activeFocus) connectedSet.add(edge.from);
-      }
-    }
-
-    // 2. 绘制连线
-    edges.forEach((edge, idx) => {
-      if (!visibleNodeSet.has(edge.from) || !visibleNodeSet.has(edge.to)) return;
-      const p1 = positionsRef.current.get(edge.from);
-      const p2 = positionsRef.current.get(edge.to);
-      if (!p1 || !p2) return;
-
-      const isHandoffSelected = mode === "handoffs" && selectedHandoffIdx === idx;
-      const isOnActivePath =
-        mode === "hierarchy" &&
-        activeAncestorSet.has(edge.from) &&
-        activeAncestorSet.has(edge.to);
-      const isHighlighted =
-        isHandoffSelected ||
-        isOnActivePath ||
-        (activeFocus ? edge.from === activeFocus || edge.to === activeFocus : false);
-
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.lineWidth = isHandoffSelected || isOnActivePath ? 2 : isHighlighted ? 1.5 : 1;
-      ctx.strokeStyle = isHighlighted
-        ? palette.accent
-        : activeFocus
-          ? palette.edgeDim
-          : palette.edgeBase;
-      ctx.stroke();
-
-      // Small arrow tip for directed modes
-      if (mode === "handoffs" || (mode === "refs" && isHighlighted)) {
-        const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-        const stopDist = 12;
-        const ax = p2.x - Math.cos(angle) * stopDist;
-        const ay = p2.y - Math.sin(angle) * stopDist;
-        const head = 6;
-        ctx.beginPath();
-        ctx.moveTo(ax, ay);
-        ctx.lineTo(
-          ax - head * Math.cos(angle - Math.PI / 6),
-          ay - head * Math.sin(angle - Math.PI / 6)
-        );
-        ctx.lineTo(
-          ax - head * Math.cos(angle + Math.PI / 6),
-          ay - head * Math.sin(angle + Math.PI / 6)
-        );
-        ctx.closePath();
-        ctx.fillStyle = isHighlighted ? palette.accent : palette.textMuted;
-        ctx.fill();
-      }
-    });
-
-    const denseGraph = visibleNodeSet.size > 48 && scale < 0.8;
-
-    // 3. 绘制节点 + 折叠子节点数量角标 + 智能标签
-    for (const node of nodes) {
-      if (!visibleNodeSet.has(node.relative_path)) continue;
-      const pos = positionsRef.current.get(node.relative_path);
-      if (!pos) continue;
-
-      const kind = hierarchy.kindByPath.get(node.relative_path) ?? "other";
-      const depth = hierarchy.depthByPath.get(node.relative_path) ?? 0;
-      const isSelected = node.relative_path === selectedPath;
-      const isHovered = node.relative_path === hoveredPath;
-      const isAncestor = activeAncestorSet.has(node.relative_path);
-      const isDimmed = Boolean(activeFocus && !connectedSet.has(node.relative_path));
-      const r = kindRadius(kind) + (isSelected || isHovered ? 2 : 0);
-      const fill = colorForKind(kind, palette);
-
-      const totalChildren = hierarchy.childrenByPath.get(node.relative_path)?.length ?? 0;
-      const descendantCount = hierarchy.descendantCountByPath.get(node.relative_path) ?? 0;
-      const isCollapsedBranch =
-        mode === "hierarchy" &&
-        totalChildren > 0 &&
-        !expandedBranchSet.has(node.relative_path);
-
-      ctx.save();
-      ctx.globalAlpha = isDimmed ? 0.25 : 1;
-
-      // 选中外环或折叠分支虚线外环
-      if (isSelected) {
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, r + 4, 0, Math.PI * 2);
-        ctx.strokeStyle = palette.accent;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-      } else if (isCollapsedBranch) {
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, r + 3, 0, Math.PI * 2);
-        ctx.strokeStyle = fill;
-        ctx.globalAlpha = isDimmed ? 0.18 : 0.45;
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
-        ctx.globalAlpha = isDimmed ? 0.25 : 1;
-      }
-
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = palette.nodeStroke;
-      ctx.stroke();
-
-      // 折叠分支的子文档数角标（如 +16），提示可点击展开下级
-      if (isCollapsedBranch && descendantCount > 0) {
-        const badgeText = `+${descendantCount}`;
-        ctx.font = "600 9px -apple-system, BlinkMacSystemFont, sans-serif";
-        const tw = ctx.measureText(badgeText).width;
-        const bw = tw + 8;
-        const bh = 14;
-        const bx = pos.x + r + 2;
-        const by = pos.y - r - 6;
-
-        drawRoundedRect(ctx, bx, by, bw, bh, 7);
-        ctx.fillStyle = palette.badgeBg;
-        ctx.fill();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = palette.badgeBorder;
-        ctx.stroke();
-
-        ctx.fillStyle = palette.textPrimary;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(badgeText, bx + bw / 2, by + bh / 2 + 0.5);
-      }
-
-      // 智能标签显示：始终展示 L0/L1、选中/悬停节点、祖先链及邻接节点；大密度全图缩小时隐藏外层叶子标签防重叠
-      const shouldShowLabel =
-        !denseGraph ||
-        depth <= 1 ||
-        isSelected ||
-        isHovered ||
-        isAncestor ||
-        connectedSet.has(node.relative_path);
-
-      if (shouldShowLabel) {
-        const maxLen = depth <= 1 ? 16 : 14;
-        const label =
-          node.title.length > maxLen ? `${node.title.slice(0, maxLen - 1)}…` : node.title;
-        ctx.font = `${isSelected || isHovered || depth === 0 ? "600" : "400"} 11px -apple-system, BlinkMacSystemFont, sans-serif`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "top";
-        ctx.fillStyle =
-          isSelected || isHovered || isAncestor ? palette.textPrimary : palette.textMuted;
-        ctx.fillText(label, pos.x, pos.y + r + 5);
-      }
-
-      ctx.restore();
-    }
-
-    ctx.restore();
+      selectedPath,
+      hoveredPath,
+      selectedHandoffIdx,
+      mode,
+      canvasSize,
+      resolvedTheme,
+      hierarchy,
+      activeAncestorSet,
+      expandedBranchSet,
+      degreeMap,
+    };
   }, [
     nodes,
     edges,
@@ -766,10 +555,511 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
     mode,
     canvasSize,
     resolvedTheme,
-    renderTick,
     hierarchy,
     activeAncestorSet,
     expandedBranchSet,
+    degreeMap,
+  ]);
+
+  // 单帧 Canvas 绘制：极简 Obsidian 哑光美学 + 细腻空间点阵 + 聚光灯交互
+  const drawFrame = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const {
+      nodes: curNodes,
+      edges: curEdges,
+      visibleNodeSet: curVisible,
+      selectedPath: curSelected,
+      hoveredPath: curHovered,
+      selectedHandoffIdx: curHandoffIdx,
+      mode: curMode,
+      canvasSize: curSize,
+      resolvedTheme: curTheme,
+      hierarchy: curHierarchy,
+      activeAncestorSet: curAncestors,
+      expandedBranchSet: curExpanded,
+    } = renderStateRef.current;
+
+    const sim = simRef.current;
+    const dpr = window.devicePixelRatio || 1;
+    const targetW = Math.max(1, Math.floor(curSize.width * dpr));
+    const targetH = Math.max(1, Math.floor(curSize.height * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const palette = readThemePalette(curTheme === "dark");
+    const { x: tx, y: ty, scale } = transformRef.current;
+
+    // 1. 纯净画布底色 + 极细世界坐标空间点阵（随平移/缩放微动，营造轻盈空间深度）
+    ctx.clearRect(0, 0, curSize.width, curSize.height);
+    ctx.fillStyle = palette.bg;
+    ctx.fillRect(0, 0, curSize.width, curSize.height);
+
+    const baseSpacing = scale < 0.5 ? 64 : 32;
+    const screenStep = baseSpacing * scale;
+    if (screenStep >= 14) {
+      const startX = ((tx % screenStep) + screenStep) % screenStep;
+      const startY = ((ty % screenStep) + screenStep) % screenStep;
+      ctx.fillStyle = palette.gridDot;
+      for (let gx = startX; gx < curSize.width; gx += screenStep) {
+        for (let gy = startY; gy < curSize.height; gy += screenStep) {
+          ctx.fillRect(gx - 0.5, gy - 0.5, 1.1, 1.1);
+        }
+      }
+    }
+
+    // 关键细节：默认选中根总览节点时，不触发全图“聚光灯爆绿”，保持通透轻盈的星图全貌；
+    // 仅在鼠标悬停、或选中具体下级节点时，才激活 Obsidian 风格聚光灯聚焦邻域。
+    const isRootSelectedOnly =
+      !curHovered && Boolean(curSelected) && curHierarchy.roots.includes(curSelected!);
+    const spotlightNode = curHovered ?? (isRootSelectedOnly ? null : curSelected);
+
+    const connectedSet = new Set<string>();
+    if (spotlightNode) {
+      connectedSet.add(spotlightNode);
+      for (const p of curHierarchy.getAncestorChain(spotlightNode)) {
+        connectedSet.add(p);
+      }
+      for (const edge of curEdges) {
+        if (!curVisible.has(edge.from) || !curVisible.has(edge.to)) continue;
+        if (edge.from === spotlightNode) connectedSet.add(edge.to);
+        if (edge.to === spotlightNode) connectedSet.add(edge.from);
+      }
+    }
+
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.scale(scale, scale);
+
+    // 2. 绘制纤细丝线连边（默认极淡中性细线，悬停或选中路径时温柔点亮）
+    const invScale = 1 / Math.max(0.65, Math.min(scale, 1.35));
+    curEdges.forEach((edge, idx) => {
+      if (!curVisible.has(edge.from) || !curVisible.has(edge.to)) return;
+      const s1 = sim.nodes.get(edge.from);
+      const s2 = sim.nodes.get(edge.to);
+      if (!s1 || !s2) return;
+
+      const isHandoffSelected = curMode === "handoffs" && curHandoffIdx === idx;
+      const isOnActivePath =
+        curMode === "hierarchy" &&
+        !edge.isCrossHint &&
+        !isRootSelectedOnly &&
+        curAncestors.has(edge.from) &&
+        curAncestors.has(edge.to);
+      const isDirectHover = spotlightNode
+        ? edge.from === spotlightNode || edge.to === spotlightNode
+        : false;
+      const isHighlighted = isHandoffSelected || isOnActivePath || isDirectHover;
+
+      const ctrl = quadraticControlPoint(s1, s2, edge.curveSign);
+      const edgeAppear = Math.min(s1.appear, s2.appear);
+
+      ctx.save();
+      ctx.globalAlpha = edgeAppear;
+      ctx.beginPath();
+      ctx.moveTo(s1.x, s1.y);
+      if (edge.curveSign === 0) {
+        ctx.lineTo(s2.x, s2.y);
+      } else {
+        ctx.quadraticCurveTo(ctrl.x, ctrl.y, s2.x, s2.y);
+      }
+
+      if (isHighlighted) {
+        ctx.lineWidth = (isHandoffSelected || isOnActivePath ? 1.5 : 1.25) * invScale;
+        ctx.strokeStyle = palette.edgeActive;
+      } else if (edge.isCrossHint) {
+        ctx.lineWidth = 0.8 * invScale;
+        ctx.strokeStyle = spotlightNode ? palette.edgeDim : palette.edgeCross;
+      } else {
+        ctx.lineWidth = 0.9 * invScale;
+        ctx.strokeStyle = spotlightNode ? palette.edgeDim : palette.edgeBase;
+      }
+      ctx.stroke();
+
+      // 有向模式绘制精巧小箭头
+      if (curMode === "handoffs" || (curMode === "refs" && isHighlighted)) {
+        const endAngle = Math.atan2(s2.y - ctrl.y, s2.x - ctrl.x);
+        const stopDist = s2.radius + 4.5;
+        const ax = s2.x - Math.cos(endAngle) * stopDist;
+        const ay = s2.y - Math.sin(endAngle) * stopDist;
+        const head = isHighlighted ? 5.5 : 4.5;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(
+          ax - head * Math.cos(endAngle - Math.PI / 6),
+          ay - head * Math.sin(endAngle - Math.PI / 6)
+        );
+        ctx.lineTo(
+          ax - head * Math.cos(endAngle + Math.PI / 6),
+          ay - head * Math.sin(endAngle + Math.PI / 6)
+        );
+        ctx.closePath();
+        ctx.fillStyle = isHighlighted ? palette.accent : palette.textMuted;
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    // 3. 按景深顺序绘制极简哑光节点（去掉浮夸 3D 高光与冗余白框角标）
+    const visibleNodes = curNodes
+      .filter((n) => curVisible.has(n.relative_path) && sim.nodes.has(n.relative_path))
+      .sort((a, b) => {
+        const sa = sim.nodes.get(a.relative_path)!;
+        const sb = sim.nodes.get(b.relative_path)!;
+        const prioA = a.relative_path === curHovered ? 3 : a.relative_path === curSelected ? 2 : 0;
+        const prioB = b.relative_path === curHovered ? 3 : b.relative_path === curSelected ? 2 : 0;
+        if (prioA !== prioB) return prioA - prioB;
+        return sa.zDepth - sb.zDepth;
+      });
+
+    for (const node of visibleNodes) {
+      const state = sim.nodes.get(node.relative_path)!;
+      const kind = curHierarchy.kindByPath.get(node.relative_path) ?? "other";
+      const isSelected = node.relative_path === curSelected;
+      const isHovered = node.relative_path === curHovered;
+      const isDimmed = Boolean(spotlightNode && !connectedSet.has(node.relative_path));
+
+      const baseR = state.radius * (0.65 + 0.35 * state.appear);
+      const r = baseR + (isHovered ? 1.8 : isSelected ? 1.2 : 0);
+      const fill = colorForKind(kind, palette);
+
+      const totalChildren = curHierarchy.childrenByPath.get(node.relative_path)?.length ?? 0;
+      const isCollapsedBranch =
+        curMode === "hierarchy" && totalChildren > 0 && !curExpanded.has(node.relative_path);
+
+      // 伪空间景深：外层叶子略微柔化，核心与聚焦节点保持锐利
+      const depthAlpha = isHovered || isSelected || kind === "overview" || kind === "domain" ? 1 : 0.86;
+
+      ctx.save();
+      ctx.globalAlpha = (isDimmed ? 0.16 : depthAlpha) * state.appear;
+
+      // 仅在悬停或选中时浮现一圈克制的半透明光晕环
+      if (isHovered || isSelected) {
+        ctx.beginPath();
+        ctx.arc(state.x, state.y, r + 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.save();
+        ctx.globalAlpha *= isHovered ? 0.16 : 0.12;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 折叠分支：用 3 颗极细微卫星星点暗示内含子文档，取代喧宾夺主的 +13 白底角标
+      if (isCollapsedBranch) {
+        const orbitR = r + 3.6;
+        const seedAngle = hashUnit(node.relative_path) * Math.PI * 2;
+        ctx.save();
+        ctx.fillStyle = fill;
+        ctx.globalAlpha *= isHovered ? 0.72 : 0.36;
+        for (let k = 0; k < 3; k += 1) {
+          const a = seedAngle + (k * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.arc(state.x + Math.cos(a) * orbitR, state.y + Math.sin(a) * orbitR, 1.15, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 主节点圆点：纯净哑光质感
+      ctx.beginPath();
+      ctx.arc(state.x, state.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+
+      // 选中节点增加一根极细外环，清晰标识当前阅读位置
+      if (isSelected && !isHovered) {
+        ctx.beginPath();
+        ctx.arc(state.x, state.y, r + 2.6, 0, Math.PI * 2);
+        ctx.strokeStyle = fill;
+        ctx.lineWidth = 1.1 * invScale;
+        ctx.save();
+        ctx.globalAlpha *= 0.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // 4. 屏幕空间锐利文字标签（优先级防重叠 + 缩放渐隐 + 柔和底色描边）
+    const placedLabels: ScreenRect[] = [];
+    const labelCandidates = visibleNodes
+      .map((node) => {
+        const state = sim.nodes.get(node.relative_path)!;
+        const kind = curHierarchy.kindByPath.get(node.relative_path) ?? "other";
+        const depth = curHierarchy.depthByPath.get(node.relative_path) ?? 0;
+        const isSelected = node.relative_path === curSelected;
+        const isHovered = node.relative_path === curHovered;
+        const isAncestor = !isRootSelectedOnly && curAncestors.has(node.relative_path);
+        const isConnected = connectedSet.has(node.relative_path);
+
+        let priority = 10 - depth;
+        if (kind === "overview") priority += 40;
+        else if (kind === "domain") priority += 20;
+        if (isConnected) priority += 30;
+        if (isAncestor) priority += 50;
+        if (isSelected) priority += 80;
+        if (isHovered) priority += 100;
+
+        return {
+          node,
+          state,
+          depth,
+          isSelected,
+          isHovered,
+          isAncestor,
+          isConnected,
+          priority,
+        };
+      })
+      .sort((a, b) => b.priority - a.priority);
+
+    const leafZoomAlpha = Math.max(0, Math.min(1, (scale - 0.5) / 0.35));
+
+    for (const item of labelCandidates) {
+      const { node, state, depth, isSelected, isHovered, isAncestor, isConnected } = item;
+      const isDimmed = Boolean(spotlightNode && !isConnected);
+      const isImportant = isHovered || isSelected || isAncestor || depth <= 1;
+
+      if (!isImportant && leafZoomAlpha <= 0.04) continue;
+
+      const sx = state.x * scale + tx;
+      const sy = state.y * scale + ty;
+      if (sx < -90 || sx > curSize.width + 90 || sy < -40 || sy > curSize.height + 40) {
+        continue;
+      }
+
+      const maxLen = isHovered || isSelected ? 22 : depth <= 1 ? 14 : 12;
+      const label = node.title.length > maxLen ? `${node.title.slice(0, maxLen - 1)}…` : node.title;
+      const fontSize = isHovered || isSelected || depth === 0 ? 11.5 : 10.5;
+      const fontWeight = isHovered || isSelected || depth === 0 ? "500" : "400";
+      ctx.font = `${fontWeight} ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+
+      const textW = ctx.measureText(label).width;
+      const labelTop = sy + state.radius * scale + (isHovered || isSelected ? 8 : 6);
+      const rect: ScreenRect = {
+        x: sx - textW / 2 - 5,
+        y: labelTop - 1,
+        w: textW + 10,
+        h: fontSize + 5,
+      };
+
+      if (!isHovered && !isSelected) {
+        let collides = false;
+        for (const placed of placedLabels) {
+          if (rectsOverlap(rect, placed)) {
+            collides = true;
+            break;
+          }
+        }
+        if (collides) continue;
+      }
+
+      placedLabels.push(rect);
+
+      const baseAlpha = isDimmed
+        ? 0.16
+        : isImportant
+          ? 0.94
+          : 0.4 + 0.54 * leafZoomAlpha;
+
+      ctx.save();
+      ctx.globalAlpha = baseAlpha * state.appear;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = palette.labelHalo;
+      ctx.strokeText(label, sx, labelTop);
+
+      ctx.fillStyle =
+        isSelected || isHovered || isAncestor ? palette.textPrimary : palette.textSecondary;
+      ctx.fillText(label, sx, labelTop);
+      ctx.restore();
+    }
+  }, []);
+
+  // 启动或维持 requestAnimationFrame 循环（收敛静止后自动停帧）
+  const scheduleLoop = useCallback(() => {
+    if (rafIdRef.current !== null) return;
+    lastFrameTimeRef.current = performance.now();
+
+    const step = (now: number) => {
+      const dtMs = Math.min(34, Math.max(8, now - lastFrameTimeRef.current));
+      lastFrameTimeRef.current = now;
+      const dtScale = dtMs / 16.67;
+
+      const sim = simRef.current;
+      const simMoved = sim.tick(dtScale);
+
+      if (autoFitRef.current && dragRef.current === null) {
+        const { width, height } = renderStateRef.current.canvasSize;
+        targetTransformRef.current = computeFitFromBounds(sim.getBounds(), width, height);
+      }
+
+      const cur = transformRef.current;
+      const tgt = targetTransformRef.current;
+      const lerp = 1 - Math.pow(0.86, dtScale);
+      cur.x += (tgt.x - cur.x) * lerp;
+      cur.y += (tgt.y - cur.y) * lerp;
+      cur.scale += (tgt.scale - cur.scale) * lerp;
+
+      const cameraMoving =
+        Math.abs(tgt.x - cur.x) > 0.25 ||
+        Math.abs(tgt.y - cur.y) > 0.25 ||
+        Math.abs(tgt.scale - cur.scale) > 0.0008;
+
+      if (!cameraMoving) {
+        cur.x = tgt.x;
+        cur.y = tgt.y;
+        cur.scale = tgt.scale;
+      }
+
+      drawFrame();
+
+      if (simMoved || sim.isActive() || cameraMoving) {
+        rafIdRef.current = requestAnimationFrame(step);
+      } else {
+        rafIdRef.current = null;
+      }
+    };
+
+    rafIdRef.current = requestAnimationFrame(step);
+  }, [drawFrame]);
+
+  useEffect(() => {
+    return () => {
+      if (rafIdRef.current !== null) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+    };
+  }, []);
+
+  const visibleKey = useMemo(
+    () => Array.from(visibleNodeSet).sort().join("|"),
+    [visibleNodeSet]
+  );
+
+  // 图拓扑或模式变化时同步物理引擎
+  useEffect(() => {
+    const modeChanged = prevModeRef.current !== mode;
+    const projectChanged = prevNodesKeyRef.current !== nodesKey;
+    prevModeRef.current = mode;
+    prevNodesKeyRef.current = nodesKey;
+
+    const resetPositions = modeChanged || projectChanged || simRef.current.nodes.size === 0;
+    const l1Count = nodes.filter(
+      (n) => visibleNodeSet.has(n.relative_path) && (hierarchy.depthByPath.get(n.relative_path) ?? 0) === 1
+    ).length;
+
+    const simNodes: SimNodeInput[] = [];
+    for (const node of nodes) {
+      if (!visibleNodeSet.has(node.relative_path)) continue;
+      const kind = hierarchy.kindByPath.get(node.relative_path) ?? "other";
+      const depth = hierarchy.depthByPath.get(node.relative_path) ?? 0;
+      const deg = degreeMap.get(node.relative_path) ?? 0;
+      const descendants = hierarchy.descendantCountByPath.get(node.relative_path) ?? 0;
+
+      // Obsidian 风格按连接度与下级规模自然微调圆点大小
+      const sizeBoost = Math.min(2.6, Math.sqrt(deg + descendants * 0.15) * 0.65);
+      const radius = kindBaseRadius(kind) + sizeBoost;
+      const weight = kind === "overview" ? 3.2 : kind === "domain" ? 1.7 : 1 + Math.min(1.1, deg * 0.12);
+
+      simNodes.push({
+        id: node.relative_path,
+        radius,
+        depth: mode === "hierarchy" ? depth : kind === "overview" ? 0 : 1,
+        parentId: mode === "hierarchy" ? hierarchy.parentByPath.get(node.relative_path) ?? null : null,
+        weight,
+        labelRadiusX: estimateLabelHalfWidth(node.title),
+      });
+    }
+
+    const simEdges: SimEdgeInput[] = [];
+    for (const edge of edges) {
+      if (!visibleNodeSet.has(edge.from) || !visibleNodeSet.has(edge.to)) continue;
+      const dTo = hierarchy.depthByPath.get(edge.to) ?? 1;
+      // 确定性微幅弹性长度变化（±16%），让纯树形也能呈现出自然星团纵深而非机械正圆
+      const organicJitter = 0.84 + hashUnit(edge.id) * 0.32;
+      let restLength = 112;
+      let strength = 0.05;
+
+      if (edge.isCrossHint) {
+        restLength = 135;
+        strength = 0.012;
+      } else if (mode === "handoffs") {
+        restLength = 158 * organicJitter;
+        strength = 0.04;
+      } else if (mode === "refs") {
+        restLength = 122 * organicJitter;
+        strength = 0.044;
+      } else {
+        const baseL1 = Math.max(120, Math.min(185, 96 + l1Count * 4.8));
+        restLength = (dTo <= 1 ? baseL1 : dTo === 2 ? 82 : 64) * organicJitter;
+        strength = dTo <= 1 ? 0.052 : 0.064;
+      }
+
+      simEdges.push({
+        from: edge.from,
+        to: edge.to,
+        restLength,
+        strength,
+      });
+    }
+
+    if (resetPositions) {
+      autoFitRef.current = true;
+      transformRef.current = { x: canvasSize.width / 2, y: canvasSize.height / 2, scale: 1.06 };
+      targetTransformRef.current = { x: canvasSize.width / 2, y: canvasSize.height / 2, scale: 1 };
+    }
+
+    simRef.current.syncGraph(simNodes, simEdges, { resetPositions });
+    scheduleLoop();
+  }, [
+    nodes,
+    nodesKey,
+    edges,
+    visibleKey,
+    visibleNodeSet,
+    hierarchy,
+    mode,
+    degreeMap,
+    expandedBranchSet,
+    canvasSize.width,
+    canvasSize.height,
+    scheduleLoop,
+  ]);
+
+  useEffect(() => {
+    if (autoFitRef.current) {
+      targetTransformRef.current = computeFitFromBounds(
+        simRef.current.getBounds(),
+        canvasSize.width,
+        canvasSize.height
+      );
+      scheduleLoop();
+    } else {
+      drawFrame();
+    }
+  }, [
+    selectedPath,
+    hoveredPath,
+    selectedHandoffIdx,
+    resolvedTheme,
+    canvasSize.width,
+    canvasSize.height,
+    drawFrame,
+    scheduleLoop,
   ]);
 
   const toWorld = (clientX: number, clientY: number): Point => {
@@ -783,26 +1073,28 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
   };
 
   const hitTestNode = (wx: number, wy: number): KnowledgeGraphNode | null => {
+    const sim = simRef.current;
     for (let i = nodes.length - 1; i >= 0; i -= 1) {
       const node = nodes[i];
       if (!visibleNodeSet.has(node.relative_path)) continue;
-      const p = positionsRef.current.get(node.relative_path);
-      if (!p) continue;
-      const kind = hierarchy.kindByPath.get(node.relative_path) ?? "other";
-      const r = kindRadius(kind) + 7;
-      if (Math.hypot(wx - p.x, wy - p.y) <= r) return node;
+      const state = sim.nodes.get(node.relative_path);
+      if (!state) continue;
+      const hitR = state.radius + 9 / Math.max(0.65, transformRef.current.scale);
+      if (Math.hypot(wx - state.x, wy - state.y) <= hitR) return node;
     }
     return null;
   };
 
   const hitTestHandoffEdge = (wx: number, wy: number): number | null => {
     if (mode !== "handoffs") return null;
+    const sim = simRef.current;
     for (let i = 0; i < edges.length; i += 1) {
       const e = edges[i];
-      const p1 = positionsRef.current.get(e.from);
-      const p2 = positionsRef.current.get(e.to);
-      if (!p1 || !p2) continue;
-      if (pointToSegmentDist(wx, wy, p1.x, p1.y, p2.x, p2.y) <= 8) {
+      const s1 = sim.nodes.get(e.from);
+      const s2 = sim.nodes.get(e.to);
+      if (!s1 || !s2) continue;
+      const ctrl = quadraticControlPoint(s1, s2, e.curveSign);
+      if (pointToQuadraticDist(wx, wy, s1, ctrl, s2) <= 9) {
         return i;
       }
     }
@@ -813,8 +1105,15 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
     const world = toWorld(e.clientX, e.clientY);
     const hit = hitTestNode(world.x, world.y);
     if (hit) {
-      dragRef.current = { kind: "node", path: hit.relative_path, moved: false };
+      dragRef.current = {
+        kind: "node",
+        path: hit.relative_path,
+        startX: e.clientX,
+        startY: e.clientY,
+        moved: false,
+      };
     } else {
+      autoFitRef.current = false;
       dragRef.current = {
         kind: "pan",
         startX: e.clientX,
@@ -830,10 +1129,15 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
     const drag = dragRef.current;
     if (drag) {
       if (drag.kind === "node") {
-        const world = toWorld(e.clientX, e.clientY);
-        positionsRef.current.set(drag.path, world);
-        drag.moved = true;
-        setRenderTick((v) => v + 1);
+        if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 3) {
+          drag.moved = true;
+        }
+        if (drag.moved) {
+          autoFitRef.current = false;
+          const world = toWorld(e.clientX, e.clientY);
+          simRef.current.pinNode(drag.path, world.x, world.y);
+          scheduleLoop();
+        }
         return;
       }
       const dx = e.clientX - drag.startX;
@@ -841,18 +1145,26 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
       if (Math.hypot(dx, dy) > 3) drag.moved = true;
       transformRef.current.x = drag.origX + dx;
       transformRef.current.y = drag.origY + dy;
-      setRenderTick((v) => v + 1);
+      targetTransformRef.current = { ...transformRef.current };
+      drawFrame();
       return;
     }
 
     const world = toWorld(e.clientX, e.clientY);
     const hit = hitTestNode(world.x, world.y);
-    setHoveredPath(hit?.relative_path ?? null);
+    const nextHover = hit?.relative_path ?? null;
+    if (nextHover !== hoveredPath) {
+      setHoveredPath(nextHover);
+    }
   };
 
   const handleMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const drag = dragRef.current;
     dragRef.current = null;
+    if (drag?.kind === "node") {
+      simRef.current.releasePin();
+      scheduleLoop();
+    }
     if (!drag || drag.moved) return;
 
     const world = toWorld(e.clientX, e.clientY);
@@ -863,7 +1175,6 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
         const hasChildren = (hierarchy.childrenByPath.get(hit.relative_path)?.length ?? 0) > 0;
         const isRoot = hierarchy.roots.includes(hit.relative_path);
         if (hasChildren && !isRoot && hit.relative_path === selectedPath) {
-          // 再次点击已选中的父节点时，支持快速收起/展开它的下级分支
           const scopedKey = `${collapseScope}::${hit.relative_path}`;
           setManualCollapsed((prev) => {
             const next = new Set(prev);
@@ -882,8 +1193,9 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
 
   const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
     e.preventDefault();
+    autoFitRef.current = false;
     const factor = e.deltaY < 0 ? 1.1 : 0.9;
-    const prev = transformRef.current;
+    const prev = targetTransformRef.current;
     const nextScale = Math.max(0.22, Math.min(2.8, prev.scale * factor));
     const rect = canvasRef.current?.getBoundingClientRect();
     if (rect) {
@@ -893,44 +1205,47 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
       prev.y = my - ((my - prev.y) / prev.scale) * nextScale;
     }
     prev.scale = nextScale;
-    setRenderTick((v) => v + 1);
+    scheduleLoop();
   };
 
   const zoomBy = (factor: number) => {
-    const prev = transformRef.current;
+    autoFitRef.current = false;
+    const prev = targetTransformRef.current;
     const cx = canvasSize.width / 2;
     const cy = canvasSize.height / 2;
     const nextScale = Math.max(0.22, Math.min(2.8, prev.scale * factor));
     prev.x = cx - ((cx - prev.x) / prev.scale) * nextScale;
     prev.y = cy - ((cy - prev.y) / prev.scale) * nextScale;
     prev.scale = nextScale;
-    setRenderTick((v) => v + 1);
+    scheduleLoop();
   };
 
   const resetView = () => {
-    const layout = computeRadialTreeLayout(
-      hierarchy,
-      visibleNodeSet,
-      canvasSize.width,
-      canvasSize.height,
-      mode
-    );
-    positionsRef.current = layout.positions;
-    ringRadiiRef.current = layout.ringRadii;
-    centerRef.current = layout.center;
-    transformRef.current = computeFitTransform(
-      layout.positions,
+    autoFitRef.current = true;
+    simRef.current.reheat(0.45);
+    targetTransformRef.current = computeFitFromBounds(
+      simRef.current.getBounds(),
       canvasSize.width,
       canvasSize.height
     );
     setSelectedHandoffIdx(null);
-    setRenderTick((v) => v + 1);
+    scheduleLoop();
   };
 
   const activeHandoff =
     mode === "handoffs" && selectedHandoffIdx !== null
       ? edges[selectedHandoffIdx]?.handoff ?? null
       : null;
+
+  const hoveredNode = hoveredPath ? hierarchy.nodeByPath.get(hoveredPath) ?? null : null;
+  const hoveredDescendants = hoveredPath
+    ? hierarchy.descendantCountByPath.get(hoveredPath) ?? 0
+    : 0;
+  const hoveredIsCollapsed =
+    Boolean(hoveredPath) &&
+    mode === "hierarchy" &&
+    (hierarchy.childrenByPath.get(hoveredPath!)?.length ?? 0) > 0 &&
+    !expandedBranchSet.has(hoveredPath!);
 
   const hasSubLevels = hierarchy.maxDepth >= 2;
 
@@ -1040,7 +1355,17 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
+            onDoubleClick={(e) => {
+              const world = toWorld(e.clientX, e.clientY);
+              if (!hitTestNode(world.x, world.y)) {
+                resetView();
+              }
+            }}
             onMouseLeave={() => {
+              if (dragRef.current?.kind === "node") {
+                simRef.current.releasePin();
+                scheduleLoop();
+              }
               dragRef.current = null;
               setHoveredPath(null);
             }}
@@ -1054,8 +1379,8 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
 
         {/* Active Hierarchy Breadcrumb */}
         {mode === "hierarchy" && activeAncestors.length > 0 && (
-          <div className="absolute top-2.5 left-3 right-3 flex items-center gap-1 overflow-x-auto scrollbar-hide">
-            <div className="inline-flex max-w-full items-center gap-1 rounded-lg border border-border-subtle bg-surface/90 px-2 py-1 text-[11px] backdrop-blur-sm">
+          <div className="pointer-events-none absolute top-2.5 left-3 right-3 flex items-center gap-1 overflow-x-auto scrollbar-hide">
+            <div className="pointer-events-auto inline-flex max-w-full items-center gap-1 rounded-lg border border-border-subtle bg-surface/90 px-2 py-1 text-[11px] backdrop-blur-sm">
               {activeAncestors.map((path, idx) => {
                 const node = hierarchy.nodeByPath.get(path);
                 if (!node) return null;
@@ -1080,6 +1405,20 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
                 );
               })}
             </div>
+          </div>
+        )}
+
+        {/* Hover Status Pill (only visible on hover, keeps canvas uncluttered) */}
+        {hoveredNode && (
+          <div className="pointer-events-none absolute bottom-2.5 right-3 flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface/90 px-2.5 py-1 text-[11px] text-secondary backdrop-blur-sm">
+            <span className="max-w-[160px] truncate font-medium text-primary">
+              {hoveredNode.title}
+            </span>
+            {hoveredDescendants > 0 && (
+              <span className="text-muted">
+                · {hoveredIsCollapsed ? `+${hoveredDescendants}` : `${hoveredDescendants}`}
+              </span>
+            )}
           </div>
         )}
 
@@ -1115,7 +1454,7 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
       {/* Handoff Edge Evidence Drawer */}
       {mode === "handoffs" && (
         <div className="border-t border-border-subtle bg-bg-secondary px-3 py-2.5">
-          {handoffs.length === 0 ? (
+          {effectiveHandoffs.length === 0 ? (
             <div className="text-[12px] text-muted">{t("knowledge.noHandoffs")}</div>
           ) : activeHandoff ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1141,7 +1480,7 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
           ) : (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] text-muted">{t("knowledge.handoffPickHint")}</span>
-              {handoffs.slice(0, 4).map((h, i) => (
+              {effectiveHandoffs.slice(0, 4).map((h, i) => (
                 <button
                   key={`${h.from_domain}-${h.to_domain}-${i}`}
                   type="button"
