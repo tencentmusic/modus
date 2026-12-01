@@ -101,6 +101,28 @@ def _upgrade_display(command: Sequence[str]) -> str:
     return " ".join((Path(command[0]).name, *command[1:]))
 
 
+def _desktop_tree_node(self_update_report: dict, *, apply: bool) -> TreeNode | None:
+    desktop_report = self_update_report.get("desktopUpdate")
+    if not isinstance(desktop_report, dict):
+        return None
+    d_status = str(desktop_report.get("status") or "")
+    if d_status in {"", "skipped"}:
+        return None
+    target = str(desktop_report.get("path") or "Modus Manager")
+    if d_status == "needs-update":
+        leaf = f"[待执行] 更新本地桌面应用 ({target})"
+    elif d_status in {"updated", "installed"}:
+        leaf = f"[已更新] 本地桌面应用 ({target})"
+    elif d_status == "current":
+        leaf = f"[已是最新] 本地桌面应用 ({target})"
+    elif d_status == "error":
+        detail = str(desktop_report.get("message") or "同步失败")
+        leaf = f"[失败] {detail}"
+    else:
+        leaf = f"[{'已完成' if apply else '待执行'}] 本地桌面应用 ({target})"
+    return TreeNode("桌面应用", children=(TreeNode(name=leaf),))
+
+
 # 可编辑安装有独立说明，不把跳过升级解释为失败。
 # 权限不足与工具错误分开显示，便于用户判断下一步。
 # 预览不声称升级已完成，即使计划中已包含完整命令。
@@ -109,11 +131,14 @@ def format_personal_report(self_update_report: dict, *, apply: bool) -> Personal
     if status == "disabled":
         return PersonalReport(header="", tree="", empty_note="")
 
+    desktop_node = _desktop_tree_node(self_update_report, apply=apply)
+
     if status == "skipped-editable":
         header = "已检查个人 CLI：" if apply else "将升级个人 CLI："
+        tree = render_tree((desktop_node,)) if desktop_node is not None else ""
         return PersonalReport(
             header=header,
-            tree="",
+            tree=tree,
             empty_note="当前为可编辑安装，已跳过 CLI 安装包升级。",
         )
 
@@ -135,7 +160,10 @@ def format_personal_report(self_update_report: dict, *, apply: bool) -> Personal
         label = "待执行"
 
     leaf = f"[{label}] {_upgrade_display(command)}"
-    tree = render_tree((TreeNode("CLI 工具", children=(TreeNode(name=leaf),)),))
+    nodes = [TreeNode("CLI 工具", children=(TreeNode(name=leaf),))]
+    if desktop_node is not None:
+        nodes.append(desktop_node)
+    tree = render_tree(tuple(nodes))
     return PersonalReport(header=header, tree=tree, empty_note="")
 
 
@@ -153,7 +181,13 @@ def project_has_work(result: dict | None) -> bool:
 def personal_has_work(self_update_report: dict | None) -> bool:
     if not self_update_report:
         return False
-    return str(self_update_report.get("status") or "") in _WRITE_SELF_STATUSES
+    if str(self_update_report.get("status") or "") in _WRITE_SELF_STATUSES:
+        return True
+    desktop_report = self_update_report.get("desktopUpdate")
+    return (
+        isinstance(desktop_report, dict)
+        and str(desktop_report.get("status") or "") == "needs-update"
+    )
 
 
 # 范围说明与执行逻辑共享 project/personal/combined 的边界。
