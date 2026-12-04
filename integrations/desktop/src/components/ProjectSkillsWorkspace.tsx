@@ -598,7 +598,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
             </select>
           )}
 
-          <div className="inline-flex rounded-lg border border-border-subtle bg-background p-0.5">
+          <div className="inline-flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5">
             {(
               [
                 { id: "all", label: t("skillsDual.filterAll", { count: allManaged.length + allUnmanaged.length }) },
@@ -613,9 +613,9 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                 type="button"
                 onClick={() => setTrackFilter(f.id)}
                 className={cn(
-                  "rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors outline-none",
+                  "rounded-md px-2.5 py-1 text-[12px] font-medium transition-all outline-none",
                   trackFilter === f.id
-                    ? "bg-surface-active text-primary"
+                    ? "bg-surface text-accent shadow-sm"
                     : "text-muted hover:text-secondary"
                 )}
               >
@@ -637,7 +637,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
 
       {/* Bulk Action Bar */}
       {totalSelected > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent-border/40 bg-accent-bg/40 px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent-border bg-accent-bg px-3.5 py-2.5">
           <div className="flex items-center gap-2 text-[12px] font-medium text-primary">
             <span>{t("skillsDual.selectedCount", { count: totalSelected })}</span>
             <button
@@ -723,7 +723,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
               <button
                 type="button"
                 onClick={() => handleAdoptUnmanaged(selectedUnmanagedItems, false)}
-                className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-dark px-2.5 py-1 text-[12px] font-medium text-white hover:bg-accent"
+                className="inline-flex items-center gap-1 rounded-lg border border-accent-cta bg-accent-cta px-2.5 py-1 text-[12px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover"
               >
                 <ArrowDownToLine className="h-3.5 w-3.5" />
                 {t("skillsDual.batchAdopt")}
@@ -747,7 +747,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                   })),
                 ])
               }
-              className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-[12px] font-medium text-red-600 dark:text-red-400 hover:bg-red-500/20"
+              className="inline-flex items-center gap-1 rounded-lg border border-danger-border bg-danger-bg px-2.5 py-1 text-[12px] font-medium text-danger transition-opacity hover:opacity-85"
             >
               <Trash2 className="h-3.5 w-3.5" />
               {t("common.delete")}
@@ -765,11 +765,11 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
             <section className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-accent" />
+                  <Sparkles className="h-4 w-4 text-brand-purple" />
                   <h2 className="text-[14px] font-semibold text-primary">
                     {t("skillsDual.managedHeading")}
                   </h2>
-                  <span className="rounded-full bg-surface-hover px-2 py-0.5 text-[11px] font-medium text-muted tabular-nums">
+                  <span className="rounded-full border border-brand-purple-border bg-brand-purple-bg px-2 py-0.5 text-[11px] font-medium text-brand-purple-text tabular-nums">
                     {filteredManaged.length}
                   </span>
                 </div>
@@ -789,10 +789,10 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                       <div
                         key={key}
                         className={cn(
-                          "rounded-xl border bg-surface p-3.5 transition-colors",
+                          "rounded-xl border bg-surface p-3.5 shadow-card transition-all",
                           checked
-                            ? "border-accent-border bg-accent-bg/20"
-                            : "border-border-subtle hover:border-border"
+                            ? "border-accent-border bg-accent-bg"
+                            : "border-border-subtle hover:border-accent-border hover:shadow-card-hover"
                         )}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -803,7 +803,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                               className={cn(
                                 "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border",
                                 checked
-                                  ? "border-accent-border bg-accent-dark text-white"
+                                  ? "border-accent-cta bg-accent-cta text-white"
                                   : "border-border-subtle bg-background"
                               )}
                             >
@@ -828,7 +828,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                                   return (
                                     <span
                                       key={gid}
-                                      className="rounded-full bg-accent-bg px-2 py-0.5 text-[11px] font-medium text-accent-light"
+                                      className="rounded-full border border-brand-purple-border bg-brand-purple-bg px-2 py-0.5 text-[11px] font-medium text-brand-purple-text"
                                     >
                                       {group.name}
                                     </span>
@@ -880,7 +880,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                                   },
                                 ])
                               }
-                              className="rounded-lg border border-border-subtle bg-background p-1.5 text-muted hover:text-red-500"
+                              className="rounded-lg border border-border-subtle bg-background p-1.5 text-muted transition-colors hover:border-danger-border hover:text-danger"
                               title={t("common.delete")}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -889,7 +889,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                         </div>
 
                         {/* Platform Deployment Matrix with *-disabled Toggle & Diff */}
-                        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-subtle pt-2.5">
+                        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-faint pt-2.5">
                           {item.platforms.map((pf) => {
                             const toggleBusy =
                               busyKey === `${item.project_id}:${pf.agent}:${item.skill_id}` ||
@@ -900,11 +900,11 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                                 className={cn(
                                   "inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-[12px]",
                                   pf.status === "in_sync"
-                                    ? "border-emerald-500/30 bg-emerald-500/10 text-primary"
+                                    ? "border-brand-spring-border bg-brand-spring-bg text-primary"
                                     : pf.status === "outdated"
-                                      ? "border-amber-500/40 bg-amber-500/10 text-primary"
+                                      ? "border-brand-orange-border bg-brand-orange-bg text-primary"
                                       : pf.status === "disabled"
-                                        ? "border-border-subtle bg-bg-secondary text-muted"
+                                        ? "border-brand-silver-border bg-bg-secondary text-muted"
                                         : "border-dashed border-border-subtle bg-background text-muted"
                                 )}
                               >
@@ -915,7 +915,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                                     type="button"
                                     disabled={toggleBusy}
                                     onClick={() => handleQuickDeploySingle(item, pf.agent)}
-                                    className="rounded-md bg-surface px-1.5 py-0.5 text-[11px] font-medium text-accent hover:bg-surface-hover"
+                                    className="rounded-md bg-surface px-1.5 py-0.5 text-[11px] font-medium text-accent transition-colors hover:bg-accent-bg"
                                   >
                                     + {t("skillsDual.deployShort")}
                                   </button>
@@ -925,14 +925,14 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                                       <button
                                         type="button"
                                         onClick={() => handleOpenDiff(item, pf.agent)}
-                                        className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-500/30"
+                                        className="inline-flex items-center gap-1 rounded-full border border-brand-orange-border bg-surface px-2 py-0.5 text-[11px] font-medium text-brand-orange-text transition-colors hover:bg-brand-orange-bg"
                                       >
                                         <GitCompare className="h-3 w-3" />
                                         Diff
                                       </button>
                                     )}
                                     {pf.status === "in_sync" && (
-                                      <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                                      <span className="text-[11px] font-medium text-brand-spring-text">
                                         {t("skillsDual.inSyncShort")}
                                       </span>
                                     )}
@@ -978,11 +978,11 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
             <section className="space-y-2.5 pt-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <FolderGit2 className="h-4 w-4 text-blue-500" />
+                  <FolderGit2 className="h-4 w-4 text-brand-teal" />
                   <h2 className="text-[14px] font-semibold text-primary">
                     {t("skillsDual.unmanagedHeading")}
                   </h2>
-                  <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[11px] font-medium text-blue-600 dark:text-blue-400 tabular-nums">
+                  <span className="rounded-full border border-brand-teal-border bg-brand-teal-bg px-2 py-0.5 text-[11px] font-medium text-brand-teal-text tabular-nums">
                     {filteredUnmanaged.length}
                   </span>
                 </div>
@@ -1004,10 +1004,10 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                       <div
                         key={key}
                         className={cn(
-                          "flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-surface p-3.5 transition-colors",
+                          "flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-surface p-3.5 shadow-card transition-all",
                           checked
-                            ? "border-accent-border bg-accent-bg/20"
-                            : "border-border-subtle hover:border-border"
+                            ? "border-accent-border bg-accent-bg"
+                            : "border-border-subtle hover:border-accent-border hover:shadow-card-hover"
                         )}
                       >
                         <div className="flex min-w-0 flex-1 items-start gap-2.5">
@@ -1017,7 +1017,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                             className={cn(
                               "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border",
                               checked
-                                ? "border-accent-border bg-accent-dark text-white"
+                                ? "border-accent-cta bg-accent-cta text-white"
                                 : "border-border-subtle bg-background"
                             )}
                           >
@@ -1028,7 +1028,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                               <span className="text-[14px] font-semibold text-primary">
                                 {item.name}
                               </span>
-                              <span className="rounded-full bg-blue-500/15 px-2 py-0.5 text-[11px] font-medium text-blue-600 dark:text-blue-400">
+                              <span className="rounded-full border border-brand-teal-border bg-brand-teal-bg px-2 py-0.5 text-[11px] font-medium text-brand-teal-text">
                                 {item.agent_display_name}
                               </span>
                               {!projectId && (
@@ -1042,7 +1042,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                                 </span>
                               )}
                               {item.has_managed_name_conflict && (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-600 dark:text-amber-400">
+                                <span className="inline-flex items-center gap-1 rounded-full border border-brand-orange-border bg-brand-orange-bg px-2 py-0.5 text-[11px] font-medium text-brand-orange-text">
                                   <AlertTriangle className="h-3 w-3" />
                                   {t("skillsDual.nameConflictBadge")}
                                 </span>
@@ -1081,7 +1081,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                             onClick={() =>
                               handleAdoptUnmanaged([item], item.has_managed_name_conflict)
                             }
-                            className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-dark px-2.5 py-1 text-[12px] font-medium text-white hover:bg-accent"
+                            className="inline-flex items-center gap-1 rounded-lg border border-accent-cta bg-accent-cta px-2.5 py-1 text-[12px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover"
                           >
                             <ArrowDownToLine className="h-3.5 w-3.5" />
                             {item.has_managed_name_conflict
@@ -1098,7 +1098,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                                 item.agent
                               )
                             }
-                            className="rounded-lg border border-border-subtle bg-background p-1.5 text-muted hover:text-primary"
+                            className="rounded-lg border border-border-subtle bg-background p-1.5 text-muted hover:border-accent-border hover:text-accent"
                             title={t("common.edit")}
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -1115,7 +1115,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                                 },
                               ])
                             }
-                            className="rounded-lg border border-border-subtle bg-background p-1.5 text-muted hover:text-red-500"
+                            className="rounded-lg border border-border-subtle bg-background p-1.5 text-muted transition-colors hover:border-danger-border hover:text-danger"
                             title={t("common.delete")}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1175,7 +1175,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                 type="button"
                 disabled={diffBusy}
                 onClick={handleDiffPushModus}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {t("skillsDual.pushModusToPlatform")}
               </button>
@@ -1241,7 +1241,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                 type="button"
                 disabled={savingEdit}
                 onClick={handleSaveEditor}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {savingEdit ? t("common.loading") : t("common.save")}
               </button>
@@ -1278,7 +1278,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                 type="button"
                 disabled={savingBatchDesc || !batchDescValue.trim()}
                 onClick={handleBatchDescriptionSave}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {savingBatchDesc ? t("common.loading") : t("common.save")}
               </button>
@@ -1315,14 +1315,14 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                     className={cn(
                       "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px]",
                       checked
-                        ? "border-accent-border bg-accent-bg/40 text-primary"
+                        ? "border-accent-border bg-accent-bg text-primary"
                         : "border-border-subtle bg-background text-tertiary"
                     )}
                   >
                     <span
                       className={cn(
                         "flex h-4 w-4 items-center justify-center rounded-md border",
-                        checked ? "border-accent-border bg-accent-dark text-white" : "border-border-subtle"
+                        checked ? "border-accent-cta bg-accent-cta text-white" : "border-border-subtle"
                       )}
                     >
                       {checked && <Check className="h-3 w-3" />}
@@ -1344,7 +1344,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                 type="button"
                 disabled={deployBusy || deploySelectedAgents.size === 0}
                 onClick={handleExecuteDeployModal}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {deployBusy ? t("common.loading") : t("common.confirm")}
               </button>
@@ -1388,14 +1388,14 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                         className={cn(
                           "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px]",
                           checked
-                            ? "border-accent-border bg-accent-bg/40 text-primary"
+                            ? "border-accent-border bg-accent-bg text-primary"
                             : "border-border-subtle bg-background text-tertiary"
                         )}
                       >
                         <span
                           className={cn(
                             "flex h-4 w-4 items-center justify-center rounded-md border",
-                            checked ? "border-accent-border bg-accent-dark text-white" : "border-border-subtle"
+                            checked ? "border-accent-cta bg-accent-cta text-white" : "border-border-subtle"
                           )}
                         >
                           {checked && <Check className="h-3 w-3" />}
@@ -1432,8 +1432,8 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                               item.action === "reuse"
                                 ? "bg-surface-hover text-muted"
                                 : item.action === "rename"
-                                  ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                                  : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                  ? "border border-brand-orange-border bg-brand-orange-bg text-brand-orange-text"
+                                  : "border border-brand-spring-border bg-brand-spring-bg text-brand-spring-text"
                             )}
                           >
                             {t(`skillsDual.planAction_${item.action}`)}
@@ -1457,7 +1457,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                 type="button"
                 disabled={copyBusy || copyTargetProjects.size === 0}
                 onClick={handleExecuteCopy}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {copyBusy ? t("common.loading") : t("skillsDual.confirmCopy")}
               </button>
@@ -1507,7 +1507,7 @@ export function ProjectSkillsWorkspace({ projectId }: Props) {
                 type="button"
                 disabled={groupAssignBusy || (selectedGroupId === "__new__" && !newGroupName.trim())}
                 onClick={handleAssignToGroup}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {groupAssignBusy ? t("common.loading") : t("common.confirm")}
               </button>

@@ -92,26 +92,27 @@ function readThemePalette(isDark: boolean) {
 
   return {
     isDark,
-    bg: token("--color-bg", isDark ? "#0D0E11" : "#FAFAFB"),
-    surface: token("--color-surface", isDark ? "#18181B" : "#FFFFFF"),
-    accent: token("--color-accent", isDark ? "#34D399" : "#10B981"),
-    textPrimary: token("--color-text-primary", isDark ? "#F4F4F5" : "#18181B"),
-    textSecondary: isDark ? "#A1A1AA" : "#52525B",
-    textMuted: token("--color-text-muted", isDark ? "#71717A" : "#71717A"),
-    gridDot: isDark ? "rgba(161, 161, 170, 0.08)" : "rgba(113, 113, 122, 0.10)",
-    edgeBase: isDark ? "rgba(161, 161, 170, 0.17)" : "rgba(113, 113, 122, 0.19)",
-    edgeCross: isDark ? "rgba(161, 161, 170, 0.08)" : "rgba(113, 113, 122, 0.09)",
-    edgeDim: isDark ? "rgba(161, 161, 170, 0.045)" : "rgba(113, 113, 122, 0.055)",
-    edgeActive: isDark ? "rgba(52, 211, 153, 0.72)" : "rgba(16, 185, 129, 0.68)",
-    domainColor: isDark ? "#38BDF8" : "#0EA5E9",
-    referenceColor: isDark ? "#60A5FA" : "#3B82F6",
-    moduleColor: isDark ? "#A78BFA" : "#8B5CF6",
-    businessColor: isDark ? "#FBBF24" : "#F59E0B",
-    constraintColor: isDark ? "#FB7185" : "#F43F5E",
-    crossDomainColor: isDark ? "#C084FC" : "#A855F7",
-    guideColor: isDark ? "#F59E0B" : "#D97706",
-    otherColor: isDark ? "#A1A1AA" : "#71717A",
-    labelHalo: isDark ? "rgba(13, 14, 17, 0.90)" : "rgba(250, 250, 251, 0.94)",
+    bg: token("--color-bg", isDark ? "#0B0F17" : "#F5F7FA"),
+    surface: token("--color-surface", isDark ? "#151B28" : "#FFFFFF"),
+    accent: token("--color-accent", isDark ? "#4B8EFF" : "#0052D9"),
+    textPrimary: token("--color-text-primary", isDark ? "#F1F5FA" : "#111827"),
+    textSecondary: token("--color-text-tertiary", isDark ? "#9DA8BA" : "#4B5565"),
+    textMuted: token("--color-text-muted", isDark ? "#8592A6" : "#667085"),
+    gridDot: isDark ? "rgba(173, 176, 177, 0.09)" : "rgba(173, 176, 177, 0.24)",
+    edgeBase: isDark ? "rgba(173, 176, 177, 0.20)" : "rgba(140, 149, 163, 0.26)",
+    edgeCross: isDark ? "rgba(173, 176, 177, 0.09)" : "rgba(173, 176, 177, 0.16)",
+    edgeDim: isDark ? "rgba(173, 176, 177, 0.05)" : "rgba(173, 176, 177, 0.08)",
+    edgeActive: isDark ? "rgba(75, 142, 255, 0.78)" : "rgba(0, 82, 217, 0.70)",
+    // Tencent auxiliary palette mapped to knowledge taxonomy
+    domainColor: token("--color-brand-teal", isDark ? "#00A9CE" : "#00A9CE"),
+    referenceColor: token("--color-brand-spring", isDark ? "#79C000" : "#79C000"),
+    moduleColor: token("--color-brand-purple", isDark ? "#C65AE0" : "#9B26B6"),
+    businessColor: token("--color-brand-orange", isDark ? "#FF671F" : "#FF671F"),
+    constraintColor: token("--color-danger", isDark ? "#F87171" : "#D92D20"),
+    crossDomainColor: isDark ? "#DF92F2" : "#B544CF",
+    guideColor: isDark ? "#FF945E" : "#EA6A15",
+    otherColor: token("--color-brand-silver", "#ADB0B1"),
+    labelHalo: isDark ? "rgba(11, 15, 23, 0.92)" : "rgba(245, 247, 250, 0.95)",
   };
 }
 
@@ -1272,9 +1273,9 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
                 }
               }}
               className={cn(
-                "rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors outline-none",
+                "rounded-md px-2.5 py-1 text-[12px] font-medium transition-all outline-none",
                 mode === item.id
-                  ? "bg-surface-active text-primary"
+                  ? "bg-surface text-accent shadow-sm"
                   : "text-muted hover:text-secondary"
               )}
             >
@@ -1425,27 +1426,27 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
         {/* Legend pill */}
         <div className="pointer-events-none absolute bottom-2.5 left-3 flex flex-wrap items-center gap-2.5 rounded-lg border border-border-subtle bg-surface/90 px-2.5 py-1 text-[11px] text-muted backdrop-blur-sm">
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="h-2 w-2 rounded-full bg-accent" />
             {t("knowledge.kindOverview")}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-sky-500" />
+            <span className="h-2 w-2 rounded-full bg-brand-teal" />
             {t("knowledge.kindDomain")}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-blue-500" />
+            <span className="h-2 w-2 rounded-full bg-brand-spring" />
             {t("knowledge.kindReference")}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-violet-500" />
+            <span className="h-2 w-2 rounded-full bg-brand-purple" />
             {t("knowledge.kindModule")}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
+            <span className="h-2 w-2 rounded-full bg-brand-orange" />
             {t("knowledge.kindBusiness")}
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-rose-500" />
+            <span className="h-2 w-2 rounded-full bg-danger" />
             {t("knowledge.kindConstraint")}
           </span>
         </div>
@@ -1470,7 +1471,7 @@ export function KnowledgeStarMap({ nodes, handoffs, selectedPath, onSelectNode }
                 <button
                   type="button"
                   onClick={() => onSelectNode(activeHandoff.evidence_path!)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-bg px-2.5 py-1 text-[12px] font-medium text-accent-light hover:bg-accent hover:text-white"
+                  className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-bg px-2.5 py-1 text-[12px] font-medium text-accent transition-colors hover:border-accent-cta hover:bg-accent-cta hover:text-white"
                 >
                   <FileText className="h-3.5 w-3.5" />
                   {t("knowledge.openEvidence")}

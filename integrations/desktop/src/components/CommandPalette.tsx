@@ -120,7 +120,7 @@ export function CommandPalette() {
       label: hit.title,
       sublabel: hit.snippet || hit.relative_path,
       badge: hit.project_name,
-      icon: <BookOpen className="h-3.5 w-3.5 text-accent" />,
+      icon: <BookOpen className="h-3.5 w-3.5 text-brand-teal" />,
       run: () =>
         navigate(
           `/project/${hit.project_id}?tab=docs&doc=${encodeURIComponent(hit.relative_path)}`
@@ -142,7 +142,7 @@ export function CommandPalette() {
         label: p.name,
         sublabel: p.path,
         badge: p.git_branch || undefined,
-        icon: <Folder className="h-3.5 w-3.5" />,
+        icon: <Folder className="h-3.5 w-3.5 text-accent" />,
         run: () => navigate(`/project/${p.id}`),
       }));
 
@@ -159,7 +159,7 @@ export function CommandPalette() {
         kind: "preset",
         label: g.name,
         sublabel: g.description || t("skillGroups.memberCount", { count: g.members.length }),
-        icon: <Layers className="h-3.5 w-3.5" />,
+        icon: <Layers className="h-3.5 w-3.5 text-brand-purple" />,
         run: () => navigate(`/presets?group=${encodeURIComponent(g.id)}`),
       }));
 
@@ -269,20 +269,27 @@ export function CommandPalette() {
                   close();
                 }}
                 className={cn(
-                  "flex cursor-pointer items-center gap-3 px-4 py-2 text-[13px]",
-                  active ? "bg-surface-hover" : "hover:bg-surface-hover/60"
+                  "flex cursor-pointer items-center gap-3 px-4 py-2 text-[13px] transition-colors",
+                  active ? "bg-accent-bg" : "hover:bg-surface-hover/60"
                 )}
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-surface text-muted">
+                <span
+                  className={cn(
+                    "flex h-7 w-7 shrink-0 items-center justify-center rounded-md border",
+                    active
+                      ? "border-accent-border bg-surface text-accent"
+                      : "border-border-subtle bg-surface text-muted"
+                  )}
+                >
                   {item.icon}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className={cn("truncate", active ? "text-primary" : "text-secondary")}>
+                    <span className={cn("truncate", active ? "font-medium text-accent" : "text-secondary")}>
                       {item.label}
                     </span>
                     {item.badge && (
-                      <span className="shrink-0 rounded-full bg-surface-hover px-2 py-0.5 font-mono text-[11px] text-muted">
+                      <span className="shrink-0 rounded-full border border-border-subtle bg-surface px-2 py-0.5 font-mono text-[11px] text-muted">
                         {item.badge}
                       </span>
                     )}
@@ -292,11 +299,11 @@ export function CommandPalette() {
                   )}
                 </div>
                 {item.shortcut && (
-                  <span className="rounded-md border border-border-subtle bg-surface-hover px-1.5 py-0.5 font-mono text-[11px] text-faint">
+                  <span className="rounded-md border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[11px] text-faint">
                     {item.shortcut}
                   </span>
                 )}
-                {active && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-muted" />}
+                {active && <ArrowRight className="h-3.5 w-3.5 shrink-0 text-accent" />}
               </div>
             );
           })}

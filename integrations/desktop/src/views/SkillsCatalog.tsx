@@ -20,15 +20,15 @@ export function SkillsCatalog() {
           <button
             type="button"
             onClick={() => navigate("/presets")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-[13px] font-medium text-secondary hover:bg-surface-hover"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-[13px] font-medium text-secondary transition-colors hover:border-accent-border hover:bg-surface-hover hover:text-primary"
           >
-            <Layers className="h-4 w-4 text-muted" />
+            <Layers className="h-4 w-4 text-brand-purple" />
             {t("nav.presets")}
           </button>
           <button
             type="button"
             onClick={() => navigate("/install")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[13px] font-medium text-white hover:bg-accent"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover"
           >
             <Download className="h-4 w-4" />
             {t("nav.install")}

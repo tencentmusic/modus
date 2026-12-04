@@ -20,10 +20,10 @@ export function StatusBanner({
 }: StatusBannerProps) {
   const toneClass =
     tone === "danger"
-      ? "border-red-500/25 bg-red-500/10"
-      : "border-amber-500/25 bg-amber-500/10";
+      ? "border-danger-border bg-danger-bg"
+      : "border-brand-orange-border bg-brand-orange-bg";
 
-  const iconClass = tone === "danger" ? "text-red-600 dark:text-red-300" : "text-amber-600 dark:text-amber-300";
+  const iconClass = tone === "danger" ? "text-danger" : "text-brand-orange-text";
 
   return (
     <div

@@ -20,12 +20,47 @@ export default {
           DEFAULT: 'var(--color-accent)',
           light: 'var(--color-accent-light)',
           dark: 'var(--color-accent-dark)',
+          cta: 'var(--color-accent-cta)',
+          'cta-hover': 'var(--color-accent-cta-hover)',
           bg: 'var(--color-accent-bg)',
           border: 'var(--color-accent-border)',
+        },
+        brand: {
+          silver: {
+            DEFAULT: 'var(--color-brand-silver)',
+            text: 'var(--color-brand-silver-text)',
+            bg: 'var(--color-brand-silver-bg)',
+            border: 'var(--color-brand-silver-border)',
+          },
+          purple: {
+            DEFAULT: 'var(--color-brand-purple)',
+            text: 'var(--color-brand-purple-text)',
+            bg: 'var(--color-brand-purple-bg)',
+            border: 'var(--color-brand-purple-border)',
+          },
+          teal: {
+            DEFAULT: 'var(--color-brand-teal)',
+            text: 'var(--color-brand-teal-text)',
+            bg: 'var(--color-brand-teal-bg)',
+            border: 'var(--color-brand-teal-border)',
+          },
+          spring: {
+            DEFAULT: 'var(--color-brand-spring)',
+            text: 'var(--color-brand-spring-text)',
+            bg: 'var(--color-brand-spring-bg)',
+            border: 'var(--color-brand-spring-border)',
+          },
+          orange: {
+            DEFAULT: 'var(--color-brand-orange)',
+            text: 'var(--color-brand-orange-text)',
+            bg: 'var(--color-brand-orange-bg)',
+            border: 'var(--color-brand-orange-border)',
+          },
         },
         danger: {
           DEFAULT: 'var(--color-danger)',
           bg: 'var(--color-danger-bg)',
+          border: 'var(--color-danger-border)',
         },
       },
       boxShadow: {

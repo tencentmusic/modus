@@ -158,12 +158,12 @@ export function ProjectDetail() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 pb-4">
       {/* Project Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle bg-surface px-4 py-3 shadow-card">
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="rounded-lg border border-border-subtle bg-background p-1.5 text-muted hover:text-primary outline-none"
+            className="rounded-lg border border-border-subtle bg-background p-1.5 text-muted transition-colors hover:border-accent-border hover:bg-accent-bg hover:text-accent outline-none"
             title={t("nav.overview")}
           >
             <ArrowLeft className="h-4 w-4" />
@@ -172,13 +172,13 @@ export function ProjectDetail() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-[17px] font-semibold text-primary">{project.name}</h1>
               {project.git_branch && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-background px-2 py-0.5 font-mono text-[11px] text-muted">
-                  <GitBranch className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-brand-silver-border bg-bg-secondary px-2 py-0.5 font-mono text-[11px] text-tertiary">
+                  <GitBranch className="h-3 w-3 text-brand-silver" />
                   {project.git_branch}
                 </span>
               )}
               {project.missing_modus && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+                <span className="inline-flex items-center gap-1 rounded-full border border-danger-border bg-danger-bg px-2 py-0.5 text-[11px] font-medium text-danger">
                   <AlertTriangle className="h-3 w-3" />
                   {t("overview.missingModus")}
                 </span>
@@ -190,7 +190,7 @@ export function ProjectDetail() {
 
         <div className="flex flex-wrap items-center gap-2">
           {/* 3-Tab Switcher */}
-          <div className="inline-flex rounded-lg border border-border-subtle bg-background p-0.5">
+          <div className="inline-flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5">
             {(
               [
                 { id: "docs", label: t("project.tabKnowledge"), icon: BookOpen, count: project.knowledge_count ?? 0 },
@@ -206,14 +206,19 @@ export function ProjectDetail() {
                   type="button"
                   onClick={() => setTab(tab.id)}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors outline-none",
-                    active ? "bg-surface-active text-primary" : "text-muted hover:text-secondary"
+                    "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-all outline-none",
+                    active ? "bg-surface text-accent shadow-sm" : "text-muted hover:text-secondary"
                   )}
                 >
                   <Icon className={cn("h-3.5 w-3.5", active ? "text-accent" : "text-muted")} />
                   <span>{tab.label}</span>
                   {tab.count !== null && (
-                    <span className="rounded-full bg-surface px-1.5 py-0.5 text-[11px] text-muted tabular-nums">
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[11px] tabular-nums",
+                        active ? "bg-accent-bg text-accent" : "bg-surface text-muted"
+                      )}
+                    >
                       {tab.count}
                     </span>
                   )}
@@ -225,7 +230,7 @@ export function ProjectDetail() {
           <button
             type="button"
             onClick={() => revealFolder(project.id)}
-            className="rounded-lg border border-border-subtle bg-background p-2 text-muted hover:text-primary outline-none"
+            className="rounded-lg border border-border-subtle bg-background p-2 text-muted transition-colors hover:border-accent-border hover:bg-accent-bg hover:text-accent outline-none"
             title={t("project.revealInFolder")}
           >
             <FolderOpen className="h-4 w-4" />
@@ -234,10 +239,10 @@ export function ProjectDetail() {
             <button
               type="button"
               onClick={loadGraph}
-              className="rounded-lg border border-border-subtle bg-background p-2 text-muted hover:text-primary outline-none"
+              className="rounded-lg border border-border-subtle bg-background p-2 text-muted transition-colors hover:border-accent-border hover:bg-accent-bg hover:text-accent outline-none"
               title={t("common.refresh")}
             >
-              <RefreshCw className={cn("h-4 w-4", graphLoading && "animate-spin")} />
+              <RefreshCw className={cn("h-4 w-4", graphLoading && "animate-spin text-accent")} />
             </button>
           )}
         </div>
@@ -245,8 +250,8 @@ export function ProjectDetail() {
 
       {/* Missing .modus/ Paused Guard */}
       {project.missing_modus ? (
-        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-center">
-          <AlertTriangle className="mx-auto h-7 w-7 text-red-500" />
+        <div className="rounded-xl border border-danger-border bg-danger-bg p-6 text-center">
+          <AlertTriangle className="mx-auto h-7 w-7 text-danger" />
           <div className="mt-2 text-[14px] font-semibold text-primary">
             {t("project.missingModusTitle")}
           </div>

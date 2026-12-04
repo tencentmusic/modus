@@ -67,7 +67,7 @@ export function ConfirmDialog({
       <div className="relative bg-surface border border-border rounded-xl w-full max-w-sm p-5 shadow-2xl flex flex-col max-h-[calc(85vh/var(--app-scale))]">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-[13px] font-semibold text-primary flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <AlertTriangle className="w-4 h-4 text-brand-orange" />
             {title || t("common.confirm")}
           </h2>
           <button onClick={close} disabled={locked} className="text-muted hover:text-secondary p-1 rounded-md transition-colors outline-none disabled:opacity-50">
@@ -102,8 +102,8 @@ export function ConfirmDialog({
             disabled={loading}
             className={
               tone === "warning"
-                ? "px-3 py-1.5 rounded-lg bg-accent-dark hover:bg-accent text-white text-[13px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed border border-accent-border outline-none"
-                : "px-3 py-1.5 rounded-lg bg-red-600/90 hover:bg-red-500 text-white text-[13px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed border border-red-500/50 outline-none"
+                ? "px-3 py-1.5 rounded-lg bg-accent-cta hover:bg-accent-cta-hover text-white text-[13px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed border border-accent-cta shadow-sm outline-none"
+                : "px-3 py-1.5 rounded-lg bg-danger hover:opacity-90 text-white text-[13px] font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed border border-danger-border shadow-sm outline-none"
             }
           >
             {loading ? t("common.loading") : confirmLabel || t("common.delete")}

@@ -117,7 +117,7 @@ export function AddProjectDialog({
   };
 
   const inputClass =
-    "w-full bg-background border border-border-subtle rounded-lg px-3 py-2 text-[13px] text-secondary focus:outline-none focus:border-border transition-all placeholder-faint";
+    "w-full bg-background border border-border-subtle rounded-lg px-3 py-2 text-[13px] text-secondary focus:outline-none focus:border-accent-border transition-all placeholder-faint";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
@@ -135,7 +135,7 @@ export function AddProjectDialog({
           </button>
         </div>
 
-        <div className="mb-4 flex gap-1 rounded-lg border border-border-subtle bg-background p-0.5">
+        <div className="mb-4 flex gap-1 rounded-lg border border-border-subtle bg-bg-secondary p-0.5">
           {(["manual", "scan"] as const).map((key) => (
             <button
               key={key}
@@ -143,7 +143,7 @@ export function AddProjectDialog({
               className={cn(
                 "flex-1 rounded-md py-1.5 text-[13px] font-medium transition-all outline-none",
                 tab === key
-                  ? "bg-surface text-primary shadow-sm"
+                  ? "bg-surface text-accent shadow-sm"
                   : "text-muted hover:text-secondary"
               )}
             >
@@ -157,20 +157,20 @@ export function AddProjectDialog({
             <p className="text-[13px] text-tertiary">
               {t("project.modusRequired")}
             </p>
-            {error && <p role="alert" className="text-[13px] text-red-500">{error}</p>}
+            {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
             <button
               onClick={handleSelectFolder}
               disabled={adding}
-              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border-subtle bg-background px-3 py-2.5 text-[13px] text-tertiary transition-all hover:border-border hover:text-secondary outline-none"
+              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-border bg-background px-3 py-2.5 text-[13px] text-tertiary transition-all hover:border-accent-border hover:bg-accent-bg hover:text-accent outline-none"
             >
-              <FolderOpen className="h-4 w-4 text-muted" />
+              <FolderOpen className="h-4 w-4 text-accent" />
               {adding ? t("common.loading") : t("project.addManual")}
             </button>
           </div>
         ) : (
           <div className="space-y-3">
             <p className="text-[12px] text-muted">{t("project.scanHint")}</p>
-            {error && <p role="alert" className="text-[13px] text-red-500">{error}</p>}
+            {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
             <div className="flex gap-2">
               <input
                 type="text"
@@ -182,7 +182,7 @@ export function AddProjectDialog({
               />
               <button
                 onClick={handleSelectBrowse}
-                className="rounded-lg border border-border-subtle bg-background px-2.5 text-muted transition-all hover:border-border hover:text-secondary outline-none"
+                className="rounded-lg border border-border-subtle bg-background px-2.5 text-muted transition-all hover:border-accent-border hover:text-accent outline-none"
                 title={t("project.scanDir")}
               >
                 <FolderOpen className="h-4 w-4" />
@@ -190,7 +190,7 @@ export function AddProjectDialog({
               <button
                 onClick={handleScan}
                 disabled={!scanRoot.trim() || scanning}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 outline-none"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:cursor-not-allowed disabled:opacity-50 outline-none"
               >
                 {scanning ? t("project.scanning") : <Search className="h-4 w-4" />}
               </button>
@@ -214,7 +214,7 @@ export function AddProjectDialog({
                         prev.size === scanResults.length ? new Set() : new Set(scanResults)
                       )
                     }
-                    className="text-[12px] text-accent hover:underline outline-none"
+                    className="text-[12px] font-medium text-accent hover:underline outline-none"
                   >
                     {selected.size === scanResults.length
                       ? t("project.deselectAll")
@@ -227,18 +227,18 @@ export function AddProjectDialog({
                       key={path}
                       onClick={() => toggleSelect(path)}
                       className={cn(
-                        "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-all outline-none",
+                        "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px] transition-all outline-none",
                         selected.has(path)
-                          ? "border border-accent-border/30 bg-accent-bg/50 text-primary"
-                          : "border border-border-subtle bg-background text-tertiary hover:border-border"
+                          ? "border-accent-border bg-accent-bg text-primary"
+                          : "border-border-subtle bg-background text-tertiary hover:border-border"
                       )}
                     >
                       <div
                         className={cn(
                           "flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border",
                           selected.has(path)
-                            ? "border-accent-border bg-accent-dark text-white"
-                            : "border-border-subtle"
+                            ? "border-accent-cta bg-accent-cta text-white"
+                            : "border-border-subtle bg-surface"
                         )}
                       >
                         {selected.has(path) && <Check className="h-3 w-3" />}
@@ -251,7 +251,7 @@ export function AddProjectDialog({
                   <button
                     onClick={handleAddSelected}
                     disabled={selected.size === 0 || adding}
-                    className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 outline-none"
+                    className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:cursor-not-allowed disabled:opacity-50 outline-none"
                   >
                     {adding
                       ? t("common.loading")

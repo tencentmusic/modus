@@ -269,22 +269,24 @@ export function InstallSkills() {
             type="button"
             onClick={() => setStep(s.n)}
             className={cn(
-              "flex items-start gap-2.5 rounded-xl border p-3 text-left transition-colors outline-none",
+              "flex items-start gap-2.5 rounded-xl border p-3 text-left shadow-card transition-all outline-none",
               step === s.n
-                ? "border-accent-border bg-accent-bg/30 text-primary"
-                : "border-border-subtle bg-surface text-tertiary hover:border-border"
+                ? "border-accent-border bg-accent-bg text-primary"
+                : "border-border-subtle bg-surface text-tertiary hover:border-accent-border"
             )}
           >
             <span
               className={cn(
                 "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold",
-                step === s.n ? "bg-accent-dark text-white" : "bg-surface-hover text-muted"
+                step === s.n ? "bg-accent-cta text-white shadow-sm" : "bg-bg-secondary text-muted"
               )}
             >
               {s.n}
             </span>
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-semibold text-primary">{s.title}</div>
+              <div className={cn("truncate text-[13px] font-semibold", step === s.n ? "text-accent" : "text-primary")}>
+                {s.title}
+              </div>
               <div className="mt-0.5 text-[11px] text-muted">{s.desc}</div>
             </div>
           </button>
@@ -293,9 +295,9 @@ export function InstallSkills() {
 
       {/* STEP 1: Acquire into Staging */}
       {step === 1 && (
-        <div className="space-y-4 rounded-xl border border-border-subtle bg-surface p-4">
+        <div className="space-y-4 rounded-xl border border-border-subtle bg-surface p-4 shadow-card">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-border-subtle bg-background p-0.5">
+            <div className="inline-flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5">
               {(
                 [
                   { id: "market", label: "skills.sh" },
@@ -308,9 +310,9 @@ export function InstallSkills() {
                   type="button"
                   onClick={() => setSourceTab(tab.id)}
                   className={cn(
-                    "rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors outline-none",
+                    "rounded-md px-3 py-1.5 text-[12px] font-medium transition-all outline-none",
                     sourceTab === tab.id
-                      ? "bg-surface-active text-primary"
+                      ? "bg-surface text-accent shadow-sm"
                       : "text-muted hover:text-secondary"
                   )}
                 >
@@ -342,15 +344,15 @@ export function InstallSkills() {
                     className="w-full bg-transparent text-[13px] text-primary outline-none"
                   />
                 </div>
-                <div className="inline-flex rounded-lg border border-border-subtle bg-background p-0.5">
+                <div className="inline-flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5">
                   {(["all-time", "trending", "hot"] as const).map((b) => (
                     <button
                       key={b}
                       type="button"
                       onClick={() => setMarketBoard(b)}
                       className={cn(
-                        "rounded-md px-2.5 py-1 text-[12px] font-medium",
-                        marketBoard === b ? "bg-surface-active text-primary" : "text-muted"
+                        "rounded-md px-2.5 py-1 text-[12px] font-medium transition-all",
+                        marketBoard === b ? "bg-surface text-accent shadow-sm" : "text-muted hover:text-secondary"
                       )}
                     >
                       {b}
@@ -361,7 +363,7 @@ export function InstallSkills() {
 
               {marketLoading ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-muted">
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" />
                   {t("common.loading")}
                 </div>
               ) : (
@@ -369,7 +371,7 @@ export function InstallSkills() {
                   {marketItems.slice(0, 24).map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-background p-3"
+                      className="flex items-center justify-between gap-3 rounded-lg border border-border-subtle bg-background p-3 transition-colors hover:border-accent-border"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[13px] font-semibold text-primary">
@@ -383,7 +385,7 @@ export function InstallSkills() {
                         type="button"
                         disabled={installingId === item.id}
                         onClick={() => handleDownloadFromMarket(item)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-accent-border bg-accent-dark px-2.5 py-1 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-accent-cta bg-accent-cta px-2.5 py-1 text-[12px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
                       >
                         <Download className="h-3.5 w-3.5" />
                         {installingId === item.id ? t("common.loading") : t("installWizard.downloadStage")}
@@ -400,7 +402,7 @@ export function InstallSkills() {
               <button
                 type="button"
                 onClick={handleImportLocalFolder}
-                className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border-subtle bg-background p-6 text-center transition-colors hover:border-accent-border"
+                className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border-subtle bg-background p-6 text-center transition-colors hover:border-accent-border hover:bg-accent-bg"
               >
                 <FolderOpen className="h-6 w-6 text-accent" />
                 <div className="text-[13px] font-medium text-primary">
@@ -411,9 +413,9 @@ export function InstallSkills() {
               <button
                 type="button"
                 onClick={handleBatchImportFolder}
-                className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border-subtle bg-background p-6 text-center transition-colors hover:border-accent-border"
+                className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border-subtle bg-background p-6 text-center transition-colors hover:border-brand-purple-border hover:bg-brand-purple-bg"
               >
-                <Package className="h-6 w-6 text-accent" />
+                <Package className="h-6 w-6 text-brand-purple" />
                 <div className="text-[13px] font-medium text-primary">
                   {t("installWizard.importBatchLocal")}
                 </div>
@@ -436,7 +438,7 @@ export function InstallSkills() {
                   type="button"
                   disabled={gitLoading || !gitUrl.trim()}
                   onClick={handlePreviewGit}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-accent-border bg-accent-dark px-3.5 py-2 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-accent-cta bg-accent-cta px-3.5 py-2 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
                 >
                   <GitBranch className="h-3.5 w-3.5" />
                   {gitLoading ? t("common.loading") : t("installWizard.previewGit")}
@@ -466,14 +468,14 @@ export function InstallSkills() {
                           className={cn(
                             "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12px]",
                             checked
-                              ? "border-accent-border bg-accent-bg/30 text-primary"
+                              ? "border-accent-border bg-accent-bg text-primary"
                               : "border-border-subtle bg-surface text-tertiary"
                           )}
                         >
                           <span
                             className={cn(
                               "flex h-4 w-4 items-center justify-center rounded-md border",
-                              checked ? "border-accent-border bg-accent-dark text-white" : "border-border-subtle"
+                              checked ? "border-accent-cta bg-accent-cta text-white" : "border-border-subtle"
                             )}
                           >
                             {checked && <Check className="h-3 w-3" />}
@@ -499,7 +501,7 @@ export function InstallSkills() {
                       type="button"
                       disabled={gitLoading || gitSelectedPaths.size === 0}
                       onClick={handleConfirmGit}
-                      className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                      className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
                     >
                       {t("installWizard.downloadSelectedToStage", { count: gitSelectedPaths.size })}
                     </button>
@@ -529,7 +531,7 @@ export function InstallSkills() {
               type="button"
               disabled={selectedStagedIds.size === 0}
               onClick={() => setStep(3)}
-              className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
             >
               {t("installWizard.nextChooseProjects", { count: selectedStagedIds.size })}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -550,7 +552,7 @@ export function InstallSkills() {
                     className={cn(
                       "flex items-center justify-between gap-3 rounded-lg border px-3 py-2.5",
                       checked
-                        ? "border-accent-border bg-accent-bg/30"
+                        ? "border-accent-border bg-accent-bg"
                         : "border-border-subtle bg-background"
                     )}
                   >
@@ -570,7 +572,7 @@ export function InstallSkills() {
                         className={cn(
                           "mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border",
                           checked
-                            ? "border-accent-border bg-accent-dark text-white"
+                            ? "border-accent-cta bg-accent-cta text-white"
                             : "border-border-subtle bg-surface"
                         )}
                       >
@@ -588,7 +590,7 @@ export function InstallSkills() {
                     <button
                       type="button"
                       onClick={() => handleDeleteStaged(skill.id)}
-                      className="rounded-md p-1.5 text-muted hover:text-red-500"
+                      className="rounded-md p-1.5 text-muted transition-colors hover:text-danger"
                       title={t("common.delete")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -603,7 +605,7 @@ export function InstallSkills() {
 
       {/* STEP 3: Choose Target Modus Projects & Preview Writes into .modus/skills/ */}
       {step === 3 && (
-        <div className="space-y-4 rounded-xl border border-border-subtle bg-surface p-4">
+        <div className="space-y-4 rounded-xl border border-border-subtle bg-surface p-4 shadow-card">
           {selectedStagedIds.size === 0 ? (
             <div className="py-8 text-center text-[13px] text-muted">
               {t("installWizard.selectSkillsFirst")}
@@ -632,7 +634,7 @@ export function InstallSkills() {
                         className={cn(
                           "flex items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px]",
                           checked
-                            ? "border-accent-border bg-accent-bg/30 text-primary"
+                            ? "border-accent-border bg-accent-bg text-primary"
                             : "border-border-subtle bg-background text-tertiary"
                         )}
                       >
@@ -640,7 +642,7 @@ export function InstallSkills() {
                           className={cn(
                             "flex h-4 w-4 shrink-0 items-center justify-center rounded-md border",
                             checked
-                              ? "border-accent-border bg-accent-dark text-white"
+                              ? "border-accent-cta bg-accent-cta text-white"
                               : "border-border-subtle"
                           )}
                         >
@@ -679,8 +681,8 @@ export function InstallSkills() {
                               item.action === "reuse"
                                 ? "bg-surface-hover text-muted"
                                 : item.action === "rename"
-                                  ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
-                                  : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                                  ? "border border-brand-orange-border bg-brand-orange-bg text-brand-orange-text"
+                                  : "border border-brand-spring-border bg-brand-spring-bg text-brand-spring-text"
                             )}
                           >
                             {t(`skillsDual.planAction_${item.action}`)}
@@ -704,7 +706,7 @@ export function InstallSkills() {
                   type="button"
                   disabled={writing || targetProjectIds.size === 0}
                   onClick={handleWriteToProjects}
-                  className="rounded-lg border border-accent-border bg-accent-dark px-4 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                  className="rounded-lg border border-accent-cta bg-accent-cta px-4 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
                 >
                   {writing ? t("common.loading") : t("installWizard.confirmWrite")}
                 </button>

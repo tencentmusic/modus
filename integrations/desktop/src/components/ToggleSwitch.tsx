@@ -36,7 +36,7 @@ export function ToggleSwitch({
       className={cn(
         "relative h-5 w-[34px] shrink-0 rounded-full outline-none transition-colors",
         "focus-visible:ring-2 focus-visible:ring-accent",
-        checked ? "bg-accent-light" : "bg-surface-active",
+        checked ? "bg-accent-cta" : "bg-surface-active",
         loading
           ? "cursor-wait opacity-70"
           : disabled

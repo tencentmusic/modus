@@ -30,18 +30,18 @@ import { IS_MACOS } from "../lib/platform";
 
 function getProjectDot(project: Project): { color: string; title: string } | null {
   if (project.missing_modus) {
-    return { color: "bg-red-500", title: "缺少 .modus/（已暂停）" };
+    return { color: "bg-danger", title: "缺少 .modus/（已暂停）" };
   }
   const drifted = project.drifted_skill_count ?? 0;
   const unmanaged = project.unmanaged_skill_count ?? 0;
   if (drifted > 0) {
-    return { color: "bg-amber-500", title: `${drifted} 项平台副本待同步` };
+    return { color: "bg-brand-orange", title: `${drifted} 项平台副本待同步` };
   }
   if (unmanaged > 0) {
-    return { color: "bg-blue-500", title: `${unmanaged} 项历史未纳管技能` };
+    return { color: "bg-brand-teal", title: `${unmanaged} 项历史未纳管技能` };
   }
   if ((project.managed_skill_count ?? 0) > 0 || (project.knowledge_count ?? 0) > 0) {
-    return { color: "bg-emerald-500", title: "同步正常" };
+    return { color: "bg-brand-spring", title: "同步正常" };
   }
   return null;
 }
@@ -108,12 +108,14 @@ export function Sidebar() {
         <div className={cn("shrink-0", IS_MACOS ? "h-[38px]" : "h-2.5")} />
 
         {/* App brand */}
-        <div className="flex shrink-0 items-center gap-2.5 px-3 pb-3">
-          <img
-            src="/icons/32x32.png"
-            alt="logo"
-            className="h-[24px] w-[24px] shrink-0"
-          />
+        <div className="flex shrink-0 items-center gap-2.5 px-3 pb-3.5">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent-border bg-accent-bg p-0.5">
+            <img
+              src="/icons/32x32.png"
+              alt="logo"
+              className="h-[20px] w-[20px] shrink-0"
+            />
+          </div>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[14px] font-semibold leading-5 tracking-tight text-primary">
               {t("app.name")}
@@ -134,10 +136,10 @@ export function Sidebar() {
                 key={item.path}
                 to={item.path}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] font-medium leading-5 transition-colors outline-none",
+                  "flex items-center gap-2.5 rounded-lg border px-2.5 py-[7px] text-[13px] font-medium leading-5 transition-colors outline-none",
                   isActive
-                    ? "bg-surface-active text-primary"
-                    : "text-tertiary hover:bg-surface-hover hover:text-secondary"
+                    ? "border-accent-border bg-accent-bg text-accent"
+                    : "border-transparent text-tertiary hover:bg-surface-hover hover:text-primary"
                 )}
               >
                 <Icon className={cn("h-4 w-4 shrink-0", isActive ? "text-accent" : "text-muted")} />
@@ -146,7 +148,7 @@ export function Sidebar() {
                   <span
                     className={cn(
                       "min-w-[20px] rounded-full px-1.5 text-center text-[11px] font-medium leading-[18px] tabular-nums",
-                      isActive ? "bg-accent-bg text-accent-light" : "bg-surface-hover text-muted"
+                      isActive ? "bg-accent-cta text-white" : "bg-surface text-muted border border-border-subtle"
                     )}
                   >
                     {item.badge}
@@ -191,7 +193,7 @@ export function Sidebar() {
                   <p className="text-[12px] text-muted">{t("nav.noProjects")}</p>
                   <button
                     onClick={() => setShowAddProject(true)}
-                    className="mt-2 inline-flex items-center gap-1 rounded-md bg-accent-dark px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-accent"
+                    className="mt-2 inline-flex items-center gap-1 rounded-md bg-accent-cta px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-accent-cta-hover"
                   >
                     <Plus className="h-3 w-3" />
                     {t("sidebar.addProject")}
@@ -216,8 +218,10 @@ export function Sidebar() {
                                   ref={provided.innerRef}
                                   {...provided.draggableProps}
                                   className={cn(
-                                    "group relative flex items-center rounded-md transition-colors",
-                                    isActive ? "bg-surface-active" : "hover:bg-surface-hover"
+                                    "group relative flex items-center rounded-lg border transition-colors",
+                                    isActive
+                                      ? "border-accent-border bg-accent-bg"
+                                      : "border-transparent hover:bg-surface-hover"
                                   )}
                                 >
                                   <button
@@ -226,18 +230,18 @@ export function Sidebar() {
                                     className={cn(
                                       "flex min-w-0 flex-1 items-center gap-2 px-2 py-[7px] text-left text-[13px] leading-5 outline-none",
                                       isActive
-                                        ? "font-medium text-primary"
-                                        : "text-tertiary group-hover:text-secondary"
+                                        ? "font-medium text-accent"
+                                        : "text-tertiary group-hover:text-primary"
                                     )}
                                   >
                                     <span
                                       className={cn(
                                         "flex h-[20px] w-[20px] shrink-0 items-center justify-center rounded-[4px] border",
                                         project.missing_modus
-                                          ? "border-red-500/30 bg-red-500/10 text-red-500"
+                                          ? "border-danger-border bg-danger-bg text-danger"
                                           : isActive
-                                            ? "border-accent/30 bg-accent/10 text-accent"
-                                            : "border-border bg-surface text-muted group-hover:text-tertiary"
+                                            ? "border-accent-border bg-surface text-accent"
+                                            : "border-border-subtle bg-surface text-muted group-hover:text-secondary"
                                       )}
                                     >
                                       {project.missing_modus ? (
@@ -259,8 +263,8 @@ export function Sidebar() {
                                           className={cn(
                                             "min-w-[20px] rounded-full px-1.5 text-center text-[11px] font-medium leading-[18px] tabular-nums",
                                             isActive
-                                              ? "bg-accent-bg text-accent-light"
-                                              : "bg-surface-hover text-muted"
+                                              ? "bg-accent-cta text-white"
+                                              : "bg-surface text-muted"
                                           )}
                                         >
                                           {project.skill_count}
@@ -271,7 +275,7 @@ export function Sidebar() {
                                   <div
                                     className={cn(
                                       "invisible absolute right-1 flex items-center rounded-md opacity-0 transition-opacity group-hover:visible group-hover:opacity-100",
-                                      isActive ? "bg-surface-active" : "bg-surface-hover"
+                                      isActive ? "bg-surface" : "bg-surface-hover"
                                     )}
                                   >
                                     <div
@@ -286,7 +290,7 @@ export function Sidebar() {
                                         e.stopPropagation();
                                         setDeleteProjectTarget(project);
                                       }}
-                                      className="rounded-md p-1 text-faint transition hover:text-red-600 dark:hover:text-red-400"
+                                      className="rounded-md p-1 text-faint transition hover:text-danger"
                                       title={t("common.delete")}
                                     >
                                       <Trash2 className="h-3 w-3" />
@@ -312,10 +316,10 @@ export function Sidebar() {
           <Link
             to="/settings"
             className={cn(
-              "flex flex-1 items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] font-medium leading-5 transition-colors outline-none",
+              "flex flex-1 items-center gap-2.5 rounded-lg border px-2.5 py-[7px] text-[13px] font-medium leading-5 transition-colors outline-none",
               location.pathname === "/settings"
-                ? "bg-surface-active text-primary"
-                : "text-tertiary hover:bg-surface-hover hover:text-secondary"
+                ? "border-accent-border bg-accent-bg text-accent"
+                : "border-transparent text-tertiary hover:bg-surface-hover hover:text-primary"
             )}
           >
             <Settings

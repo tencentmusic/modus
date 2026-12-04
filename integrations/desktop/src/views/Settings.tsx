@@ -202,7 +202,7 @@ export function Settings() {
               <div className="text-[13px] font-medium text-secondary">{t("settings.theme")}</div>
               <div className="text-[12px] text-muted">{t("settings.themeDesc")}</div>
             </div>
-            <div className="inline-flex rounded-lg border border-border-subtle bg-background p-0.5">
+            <div className="inline-flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5">
               {(
                 [
                   { id: "light", label: t("settings.themeLight"), icon: Sun },
@@ -218,8 +218,8 @@ export function Settings() {
                     type="button"
                     onClick={() => setTheme(item.id)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors outline-none",
-                      active ? "bg-surface-active text-primary" : "text-muted hover:text-secondary"
+                      "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[12px] font-medium transition-all outline-none",
+                      active ? "bg-surface text-accent shadow-sm" : "text-muted hover:text-secondary"
                     )}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -236,16 +236,16 @@ export function Settings() {
               <div className="text-[13px] font-medium text-secondary">{t("settings.textSize")}</div>
               <div className="text-[12px] text-muted">{t("settings.textSizeDesc")}</div>
             </div>
-            <div className="inline-flex rounded-lg border border-border-subtle bg-background p-0.5">
+            <div className="inline-flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5">
               {TEXT_SIZES.map((size) => (
                 <button
                   key={size}
                   type="button"
                   onClick={() => handleTextSizeChange(size)}
                   className={cn(
-                    "rounded-md px-3 py-1 text-[12px] font-medium transition-colors outline-none",
+                    "rounded-md px-3 py-1 text-[12px] font-medium transition-all outline-none",
                     textSize === size
-                      ? "bg-surface-active text-primary"
+                      ? "bg-surface text-accent shadow-sm"
                       : "text-muted hover:text-secondary"
                   )}
                 >
@@ -335,7 +335,7 @@ export function Settings() {
                   type="button"
                   onClick={handleAddCustomAgent}
                   disabled={addingCustom || !customName.trim() || !customProjectDir.trim()}
-                  className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                  className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
                 >
                   {t("common.save")}
                 </button>
@@ -364,7 +364,7 @@ export function Settings() {
                       </span>
                     )}
                     {tool.has_project_path_override && (
-                      <span className="rounded-full bg-accent-bg px-2 py-0.5 text-[11px] text-accent-light">
+                      <span className="rounded-full border border-brand-purple-border bg-brand-purple-bg px-2 py-0.5 text-[11px] font-medium text-brand-purple-text">
                         {t("settings.overriddenBadge")}
                       </span>
                     )}
@@ -376,13 +376,13 @@ export function Settings() {
                         value={editingAgentProjectPath}
                         onChange={(e) => setEditingAgentProjectPath(e.target.value)}
                         placeholder=".claude/skills"
-                        className="w-[260px] rounded-lg border border-border bg-surface px-2.5 py-1 font-mono text-[12px] text-primary outline-none"
+                        className="w-[260px] rounded-lg border border-border bg-surface px-2.5 py-1 font-mono text-[12px] text-primary outline-none focus:border-accent-border"
                       />
                       <button
                         type="button"
                         onClick={() => handleSaveProjectDir(tool.key)}
                         disabled={savingAgentPath}
-                        className="inline-flex items-center gap-1 rounded-lg bg-accent-dark px-2.5 py-1 text-[12px] text-white hover:bg-accent"
+                        className="inline-flex items-center gap-1 rounded-lg bg-accent-cta px-2.5 py-1 text-[12px] font-medium text-white shadow-sm hover:bg-accent-cta-hover"
                       >
                         <Check className="h-3.5 w-3.5" />
                         {t("common.save")}
@@ -411,7 +411,7 @@ export function Settings() {
                         setEditingAgentKey(tool.key);
                         setEditingAgentProjectPath(relDir);
                       }}
-                      className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-[12px] text-secondary hover:border-border hover:bg-surface-hover"
+                      className="rounded-md border border-border-subtle bg-surface px-2.5 py-1 text-[12px] text-secondary hover:border-accent-border hover:bg-surface-hover"
                     >
                       {t("common.edit")}
                     </button>
@@ -430,7 +430,7 @@ export function Settings() {
                         type="button"
                         onClick={() => handleRemoveCustomAgent(tool.key, tool.display_name)}
                         title={t("common.delete")}
-                        className="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-red-500"
+                        className="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-danger"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -450,7 +450,7 @@ export function Settings() {
           {/* File watcher toggle */}
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-start gap-2.5">
-              <Radio className="mt-0.5 h-4 w-4 text-accent" />
+              <Radio className="mt-0.5 h-4 w-4 text-brand-spring" />
               <div>
                 <div className="text-[13px] font-medium text-secondary">
                   {t("settings.fileWatcher")}
@@ -472,7 +472,7 @@ export function Settings() {
           {/* Proxy */}
           <div className="border-t border-border-subtle pt-4">
             <div className="flex items-center gap-2 text-[13px] font-medium text-secondary">
-              <Shield className="h-4 w-4 text-muted" />
+              <Shield className="h-4 w-4 text-brand-teal" />
               {t("settings.proxy")}
             </div>
             <p className="mt-0.5 text-[12px] text-muted">{t("settings.proxyDesc")}</p>
@@ -482,13 +482,13 @@ export function Settings() {
                 value={proxyInput}
                 onChange={(e) => setProxyInput(e.target.value)}
                 placeholder="http://127.0.0.1:7890"
-                className="flex-1 rounded-lg border border-border-subtle bg-background px-3 py-1.5 font-mono text-[12px] text-primary outline-none focus:border-border"
+                className="flex-1 rounded-lg border border-border-subtle bg-background px-3 py-1.5 font-mono text-[12px] text-primary outline-none focus:border-accent-border"
               />
               <button
                 type="button"
                 onClick={handleSaveProxy}
                 disabled={savingProxy}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {t("common.save")}
               </button>

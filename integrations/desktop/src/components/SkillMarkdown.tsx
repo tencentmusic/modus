@@ -72,7 +72,7 @@ export function SkillMarkdown({ content, className, onRelativeLinkClick }: Skill
             const isInternal = Boolean(safeHref && !isExternal && !safeHref.startsWith("#") && onRelativeLinkClick);
             return (
               <a
-                className={cn("text-accent-light underline decoration-accent-border underline-offset-4 cursor-pointer", className)}
+                className={cn("text-accent underline decoration-accent-border underline-offset-4 transition-colors hover:text-accent-light cursor-pointer", className)}
                 href={safeHref}
                 target={isInternal ? undefined : "_blank"}
                 rel={isInternal ? undefined : "noreferrer"}
@@ -121,7 +121,7 @@ export function SkillMarkdown({ content, className, onRelativeLinkClick }: Skill
             return (
               <code
                 className={cn(
-                  "rounded bg-surface-hover px-1.5 py-0.5 font-mono text-[13px] text-accent-light",
+                  "rounded bg-accent-bg px-1.5 py-0.5 font-mono text-[13px] text-accent",
                   className
                 )}
                 {...props}

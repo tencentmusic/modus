@@ -55,16 +55,16 @@ export function Layout() {
         {/* Compact global utility bar */}
         <div
           className={cn(
-            "flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface/80 px-5 py-2",
+            "flex shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface/90 px-5 py-2 backdrop-blur-md",
             IS_MACOS ? "mt-[28px]" : ""
           )}
         >
           <button
             type="button"
             onClick={openCommandPalette}
-            className="flex w-[320px] max-w-full items-center gap-2 rounded-lg border border-border-subtle bg-background px-3 py-1.5 text-[12px] text-muted transition-colors hover:border-border hover:text-secondary outline-none"
+            className="flex w-[320px] max-w-full items-center gap-2 rounded-lg border border-border-subtle bg-background px-3 py-1.5 text-[12px] text-muted transition-colors hover:border-accent-border hover:text-secondary outline-none"
           >
-            <Search className="h-3.5 w-3.5 shrink-0" />
+            <Search className="h-3.5 w-3.5 shrink-0 text-accent" />
             <span className="flex-1 truncate text-left">{t("commandPalette.triggerPlaceholder")}</span>
             <kbd className="rounded-md border border-border-subtle bg-surface px-1.5 py-0.5 font-mono text-[11px] text-faint">
               ⌘K
@@ -76,22 +76,26 @@ export function Layout() {
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
                 fileWatcherEnabled
-                  ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                  : "border-border-subtle bg-surface-hover text-muted"
+                  ? "border-brand-spring-border bg-brand-spring-bg text-brand-spring-text"
+                  : "border-brand-silver-border bg-brand-silver-bg text-brand-silver-text"
               )}
               title={t("nav.watcherHint")}
             >
-              <Radio className="h-3 w-3" />
+              {fileWatcherEnabled ? (
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-spring" />
+              ) : (
+                <Radio className="h-3 w-3" />
+              )}
               {fileWatcherEnabled ? t("nav.watcherActive") : t("nav.watcherPaused")}
             </span>
             <button
               type="button"
               onClick={() => refreshAppData()}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-[12px] text-secondary transition-colors hover:border-border hover:bg-surface-hover disabled:opacity-50 outline-none"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 py-1 text-[12px] font-medium text-secondary transition-colors hover:border-accent-border hover:bg-surface-hover hover:text-primary disabled:opacity-50 outline-none"
               title={t("common.refresh")}
             >
-              <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+              <RefreshCw className={cn("h-3.5 w-3.5 text-muted", loading && "animate-spin text-accent")} />
               {t("common.refresh")}
             </button>
           </div>

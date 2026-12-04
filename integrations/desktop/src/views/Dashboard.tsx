@@ -14,6 +14,7 @@ import {
   X,
   FolderSearch,
   Layers,
+  LayoutGrid,
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -125,7 +126,7 @@ export function Dashboard() {
           <button
             type="button"
             onClick={() => openScanDialog("")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-[13px] font-medium text-secondary transition-colors hover:border-border hover:bg-surface-hover outline-none"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 py-1.5 text-[13px] font-medium text-secondary transition-colors hover:border-accent-border hover:bg-surface-hover hover:text-primary outline-none"
           >
             <FolderSearch className="h-4 w-4 text-muted" />
             {t("overview.scanDirectory")}
@@ -137,7 +138,7 @@ export function Dashboard() {
               setAddDialogScanRoot("");
               setShowAddDialog(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[13px] font-medium text-white transition-colors hover:bg-accent outline-none"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover outline-none"
           >
             <FolderPlus className="h-4 w-4" />
             {t("overview.addProject")}
@@ -146,12 +147,12 @@ export function Dashboard() {
       </div>
 
       {/* Cross-Project Knowledge Quick Search */}
-      <div className="rounded-xl border border-border-subtle bg-surface p-3 shadow-card">
+      <div className="rounded-xl border border-border-subtle bg-surface p-3 shadow-card transition-all focus-within:border-accent-border focus-within:shadow-card-hover">
         <div className="flex items-center gap-2.5">
           {searching ? (
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-accent" />
           ) : (
-            <Search className="h-4 w-4 shrink-0 text-muted" />
+            <Search className="h-4 w-4 shrink-0 text-brand-teal" />
           )}
           <input
             type="text"
@@ -190,13 +191,13 @@ export function Dashboard() {
                         `/project/${hit.project_id}?tab=docs&doc=${encodeURIComponent(hit.relative_path)}`
                       )
                     }
-                    className="group flex flex-col gap-1 rounded-lg border border-border-subtle bg-background p-2.5 text-left transition-colors hover:border-accent-border/60 hover:bg-surface-hover outline-none"
+                    className="group flex flex-col gap-1 rounded-lg border border-border-subtle bg-background p-2.5 text-left transition-colors hover:border-accent-border hover:bg-accent-bg outline-none"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-[13px] font-medium text-primary group-hover:text-accent">
                         {hit.title}
                       </span>
-                      <span className="shrink-0 rounded-full bg-surface px-2 py-0.5 font-mono text-[11px] text-muted">
+                      <span className="shrink-0 rounded-full border border-brand-teal-border bg-brand-teal-bg px-2 py-0.5 font-mono text-[11px] text-brand-teal-text">
                         {hit.project_name}
                       </span>
                     </div>
@@ -216,33 +217,48 @@ export function Dashboard() {
 
       {/* Compact KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-xl border border-border-subtle bg-surface p-3.5">
-          <div className="text-[12px] text-muted">{t("overview.statProjects")}</div>
-          <div className="mt-1 flex items-baseline gap-2">
+        <div className="rounded-xl border border-border-subtle bg-surface p-3.5 shadow-card">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-muted">{t("overview.statProjects")}</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-accent-bg text-accent">
+              <LayoutGrid className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
             <span className="text-[17px] font-semibold tabular-nums text-primary">
               {stats.totalProjects}
             </span>
             {stats.attentionProjects > 0 && (
-              <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+              <span className="rounded-full border border-brand-orange-border bg-brand-orange-bg px-2 py-0.5 text-[11px] font-medium text-brand-orange-text">
                 {t("overview.statAttention", { count: stats.attentionProjects })}
               </span>
             )}
           </div>
         </div>
-        <div className="rounded-xl border border-border-subtle bg-surface p-3.5">
-          <div className="text-[12px] text-muted">{t("overview.statKnowledge")}</div>
-          <div className="mt-1 text-[17px] font-semibold tabular-nums text-primary">
+        <div className="rounded-xl border border-border-subtle bg-surface p-3.5 shadow-card">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-muted">{t("overview.statKnowledge")}</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-teal-bg text-brand-teal-text">
+              <BookOpen className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2 text-[17px] font-semibold tabular-nums text-primary">
             {stats.totalDocs}
           </div>
         </div>
-        <div className="rounded-xl border border-border-subtle bg-surface p-3.5">
-          <div className="text-[12px] text-muted">{t("overview.statSkills")}</div>
-          <div className="mt-1 flex items-baseline gap-2">
+        <div className="rounded-xl border border-border-subtle bg-surface p-3.5 shadow-card">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-muted">{t("overview.statSkills")}</span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-purple-bg text-brand-purple-text">
+              <Sparkles className="h-3.5 w-3.5" />
+            </span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
             <span className="text-[17px] font-semibold tabular-nums text-primary">
               {stats.totalManagedSkills}
             </span>
             {stats.totalUnmanagedSkills > 0 && (
-              <span className="text-[11px] text-muted">
+              <span className="rounded-full bg-brand-teal-bg px-1.5 py-0.5 text-[11px] font-medium text-brand-teal-text">
                 +{stats.totalUnmanagedSkills} {t("overview.unmanagedShort")}
               </span>
             )}
@@ -251,13 +267,17 @@ export function Dashboard() {
         <button
           type="button"
           onClick={() => navigate("/presets")}
-          className="rounded-xl border border-border-subtle bg-surface p-3.5 text-left transition-colors hover:border-border hover:bg-surface-hover outline-none"
+          className="group rounded-xl border border-border-subtle bg-surface p-3.5 text-left shadow-card transition-all hover:border-accent-border hover:shadow-card-hover outline-none"
         >
-          <div className="flex items-center justify-between text-[12px] text-muted">
-            <span>{t("overview.statGroups")}</span>
-            <Layers className="h-3.5 w-3.5" />
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-medium text-muted group-hover:text-accent">
+              {t("overview.statGroups")}
+            </span>
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-spring-bg text-brand-spring-text">
+              <Layers className="h-3.5 w-3.5" />
+            </span>
           </div>
-          <div className="mt-1 text-[17px] font-semibold tabular-nums text-primary">
+          <div className="mt-2 text-[17px] font-semibold tabular-nums text-primary">
             {stats.totalGroups}
           </div>
         </button>
@@ -295,16 +315,16 @@ export function Dashboard() {
 
       {/* Filter Bar */}
       <div className="flex items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border border-border-subtle bg-surface p-0.5">
+        <div className="inline-flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5">
           {(["all", "attention"] as const).map((mode) => (
             <button
               key={mode}
               type="button"
               onClick={() => setFilterMode(mode)}
               className={cn(
-                "rounded-md px-3 py-1 text-[12px] font-medium transition-colors outline-none",
+                "rounded-md px-3 py-1 text-[12px] font-medium transition-all outline-none",
                 filterMode === mode
-                  ? "bg-surface-active text-primary"
+                  ? "bg-surface text-accent shadow-sm"
                   : "text-muted hover:text-secondary"
               )}
             >
@@ -333,7 +353,7 @@ export function Dashboard() {
               <button
                 type="button"
                 onClick={() => openScanDialog("")}
-                className="rounded-lg border border-border-subtle bg-background px-3 py-1.5 text-[13px] font-medium text-secondary hover:bg-surface-hover"
+                className="rounded-lg border border-border-subtle bg-background px-3 py-1.5 text-[13px] font-medium text-secondary hover:border-accent-border hover:bg-surface-hover"
               >
                 {t("overview.scanDirectory")}
               </button>
@@ -343,7 +363,7 @@ export function Dashboard() {
                   setAddDialogTab("manual");
                   setShowAddDialog(true);
                 }}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[13px] font-medium text-white hover:bg-accent"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[13px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover"
               >
                 {t("overview.addProject")}
               </button>
@@ -365,10 +385,10 @@ export function Dashboard() {
               <div
                 key={project.id}
                 className={cn(
-                  "flex flex-col rounded-xl border bg-surface p-4 shadow-card transition-colors",
+                  "flex flex-col rounded-xl border bg-surface p-4 shadow-card transition-all",
                   project.missing_modus
-                    ? "border-red-500/35"
-                    : "border-border-subtle hover:border-border"
+                    ? "border-danger-border"
+                    : "border-border-subtle hover:border-accent-border hover:shadow-card-hover"
                 )}
               >
                 {/* Card Header */}
@@ -378,18 +398,18 @@ export function Dashboard() {
                       <button
                         type="button"
                         onClick={() => navigate(`/project/${project.id}`)}
-                        className="truncate text-[14px] font-semibold text-primary hover:text-accent outline-none"
+                        className="truncate text-[14px] font-semibold text-primary transition-colors hover:text-accent outline-none"
                       >
                         {project.name}
                       </button>
                       {project.git_branch && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-border-subtle bg-background px-2 py-0.5 font-mono text-[11px] text-muted">
-                          <GitBranch className="h-3 w-3" />
+                        <span className="inline-flex items-center gap-1 rounded-full border border-brand-silver-border bg-bg-secondary px-2 py-0.5 font-mono text-[11px] text-tertiary">
+                          <GitBranch className="h-3 w-3 text-brand-silver" />
                           {project.git_branch}
                         </span>
                       )}
                       {project.missing_modus && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-medium text-red-600 dark:text-red-400">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-danger-border bg-danger-bg px-2 py-0.5 text-[11px] font-medium text-danger">
                           <AlertTriangle className="h-3 w-3" />
                           {t("overview.missingModus")}
                         </span>
@@ -402,7 +422,7 @@ export function Dashboard() {
                   <button
                     type="button"
                     onClick={() => revealFolder(project.id)}
-                    className="rounded-md border border-border-subtle bg-background p-1.5 text-muted transition-colors hover:border-border hover:text-primary outline-none"
+                    className="rounded-md border border-border-subtle bg-background p-1.5 text-muted transition-colors hover:border-accent-border hover:bg-accent-bg hover:text-accent outline-none"
                     title={t("project.revealInFolder")}
                   >
                     <FolderOpen className="h-3.5 w-3.5" />
@@ -414,24 +434,24 @@ export function Dashboard() {
                   <button
                     type="button"
                     onClick={() => navigate(`/project/${project.id}?tab=docs`)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background px-2.5 py-1 text-secondary transition-colors hover:border-accent-border/60 hover:text-primary outline-none"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background px-2.5 py-1 text-secondary transition-colors hover:border-brand-teal-border hover:bg-brand-teal-bg hover:text-brand-teal-text outline-none"
                   >
-                    <BookOpen className="h-3.5 w-3.5 text-accent" />
+                    <BookOpen className="h-3.5 w-3.5 text-brand-teal" />
                     <span>{t("overview.docsCount", { count: knowledgeCount })}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => navigate(`/project/${project.id}?tab=skills`)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background px-2.5 py-1 text-secondary transition-colors hover:border-accent-border/60 hover:text-primary outline-none"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-background px-2.5 py-1 text-secondary transition-colors hover:border-brand-purple-border hover:bg-brand-purple-bg hover:text-brand-purple-text outline-none"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-accent" />
+                    <Sparkles className="h-3.5 w-3.5 text-brand-purple" />
                     <span>{t("overview.managedSkillsCount", { count: managedCount })}</span>
                   </button>
                   {driftedCount > 0 && (
                     <button
                       type="button"
                       onClick={() => navigate(`/project/${project.id}?tab=skills`)}
-                      className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400"
+                      className="inline-flex items-center gap-1 rounded-full border border-brand-orange-border bg-brand-orange-bg px-2.5 py-0.5 text-[11px] font-medium text-brand-orange-text transition-opacity hover:opacity-85"
                     >
                       {t("overview.driftedBadge", { count: driftedCount })}
                     </button>
@@ -440,7 +460,7 @@ export function Dashboard() {
                     <button
                       type="button"
                       onClick={() => navigate(`/project/${project.id}?tab=skills`)}
-                      className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-medium text-blue-600 dark:text-blue-400"
+                      className="inline-flex items-center gap-1 rounded-full border border-brand-teal-border bg-brand-teal-bg px-2.5 py-0.5 text-[11px] font-medium text-brand-teal-text transition-opacity hover:opacity-85"
                     >
                       {t("overview.unmanagedBadge", { count: unmanagedCount })}
                     </button>
@@ -454,7 +474,7 @@ export function Dashboard() {
                     {connectedAgents.map((agent) => (
                       <span
                         key={agent.key}
-                        className="rounded-full border border-border-subtle bg-bg-secondary px-2 py-0.5 text-[11px] text-tertiary"
+                        className="rounded-full border border-border-faint bg-bg-secondary px-2 py-0.5 text-[11px] text-tertiary"
                       >
                         {agent.display_name} · {agent.skill_count}
                       </span>
@@ -474,7 +494,7 @@ export function Dashboard() {
                             `/project/${project.id}?tab=docs&doc=${encodeURIComponent(domain.relative_path)}`
                           )
                         }
-                        className="rounded-full border border-border-subtle bg-surface-hover px-2 py-0.5 text-[11px] text-secondary transition-colors hover:border-accent-border hover:text-accent outline-none"
+                        className="rounded-full border border-border-subtle bg-surface-hover px-2 py-0.5 text-[11px] text-secondary transition-colors hover:border-accent-border hover:bg-accent-bg hover:text-accent outline-none"
                       >
                         {domain.title}
                       </button>
@@ -486,7 +506,7 @@ export function Dashboard() {
                 )}
 
                 {/* Card Footer */}
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-border-subtle pt-3">
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-border-faint pt-3">
                   {lastRead ? (
                     <button
                       type="button"
@@ -495,7 +515,7 @@ export function Dashboard() {
                           `/project/${project.id}?tab=docs&doc=${encodeURIComponent(lastRead.relativePath)}`
                         )
                       }
-                      className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted hover:text-accent outline-none"
+                      className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted transition-colors hover:text-accent outline-none"
                     >
                       <Clock className="h-3.5 w-3.5 shrink-0" />
                       <span className="truncate">
@@ -510,14 +530,14 @@ export function Dashboard() {
                     <button
                       type="button"
                       onClick={() => navigate(`/project/${project.id}?tab=skills`)}
-                      className="rounded-lg border border-border-subtle bg-background px-2.5 py-1 text-[12px] font-medium text-secondary transition-colors hover:border-border hover:bg-surface-hover outline-none"
+                      className="rounded-lg border border-border-subtle bg-background px-2.5 py-1 text-[12px] font-medium text-secondary transition-colors hover:border-accent-border hover:bg-accent-bg hover:text-accent outline-none"
                     >
                       {t("project.tabSkills")}
                     </button>
                     <button
                       type="button"
                       onClick={() => navigate(`/project/${project.id}?tab=docs`)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-dark px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-accent outline-none"
+                      className="inline-flex items-center gap-1 rounded-lg border border-accent-cta bg-accent-cta px-2.5 py-1 text-[12px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover outline-none"
                     >
                       {t("overview.openWorkspace")}
                       <ArrowUpRight className="h-3.5 w-3.5" />

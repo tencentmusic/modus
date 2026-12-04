@@ -166,7 +166,7 @@ export function KnowledgeDocPane({
           <div className="flex items-center gap-2">
             <h2 className="truncate text-[14px] font-semibold text-primary">{doc.title}</h2>
             {isDirty && (
-              <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+              <span className="shrink-0 rounded-full border border-brand-orange-border bg-brand-orange-bg px-2 py-0.5 text-[11px] font-medium text-brand-orange-text">
                 {t("knowledge.unsavedBadge")}
               </span>
             )}
@@ -191,9 +191,9 @@ export function KnowledgeDocPane({
                   type="button"
                   onClick={() => setMode(item.id)}
                   className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors outline-none",
+                    "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[12px] font-medium transition-all outline-none",
                     mode === item.id
-                      ? "bg-surface-active text-primary"
+                      ? "bg-surface text-accent shadow-sm"
                       : "text-muted hover:text-secondary"
                   )}
                 >
@@ -209,7 +209,7 @@ export function KnowledgeDocPane({
               type="button"
               onClick={handleSave}
               disabled={!isDirty || saving}
-              className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-dark px-2.5 py-1 text-[12px] font-medium text-white transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 outline-none"
+              className="inline-flex items-center gap-1 rounded-lg border border-accent-cta bg-accent-cta px-2.5 py-1 text-[12px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:cursor-not-allowed disabled:opacity-50 outline-none"
             >
               <Save className="h-3.5 w-3.5" />
               {saving ? t("common.loading") : t("common.save")}
@@ -240,7 +240,7 @@ export function KnowledgeDocPane({
 
       {/* Conflict Alert */}
       {conflictMsg && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-red-500/30 bg-red-500/10 px-3.5 py-2 text-[12px] text-red-600 dark:text-red-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-danger-border bg-danger-bg px-3.5 py-2 text-[12px] text-danger">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{conflictMsg}</span>
@@ -248,7 +248,7 @@ export function KnowledgeDocPane({
           <button
             type="button"
             onClick={onReloadDoc}
-            className="inline-flex items-center gap-1 rounded-md border border-red-500/30 bg-surface px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-surface-hover"
+            className="inline-flex items-center gap-1 rounded-md border border-danger-border bg-surface px-2.5 py-1 text-[11px] font-medium text-primary hover:bg-surface-hover"
           >
             <RefreshCw className="h-3 w-3" />
             {t("knowledge.reloadFromDisk")}

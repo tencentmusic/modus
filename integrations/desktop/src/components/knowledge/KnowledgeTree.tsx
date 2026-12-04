@@ -155,10 +155,10 @@ export function KnowledgeTree({ nodes, selectedPath, onSelect }: Props) {
       <div key={item.id}>
         <div
           className={cn(
-            "group flex items-center gap-1 rounded-lg px-1.5 py-1 transition-colors",
+            "group flex items-center gap-1 rounded-lg border px-1.5 py-1 transition-colors",
             isActive
-              ? "bg-surface-active text-primary"
-              : "text-tertiary hover:bg-surface-hover hover:text-secondary"
+              ? "border-accent-border bg-accent-bg text-accent"
+              : "border-transparent text-tertiary hover:bg-surface-hover hover:text-primary"
           )}
         >
           {hasChildren ? (

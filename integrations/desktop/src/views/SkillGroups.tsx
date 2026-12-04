@@ -231,7 +231,7 @@ export function SkillGroups({ projectId }: Props) {
         <button
           type="button"
           onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-accent-border bg-accent-dark px-3 py-1.5 text-[13px] font-medium text-white hover:bg-accent"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-accent-cta bg-accent-cta px-3 py-1.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover"
         >
           <Plus className="h-4 w-4" />
           {t("skillGroups.createNew")}
@@ -250,7 +250,7 @@ export function SkillGroups({ projectId }: Props) {
           <button
             type="button"
             onClick={openCreateModal}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-accent-border bg-accent-dark px-3.5 py-1.5 text-[13px] font-medium text-white hover:bg-accent"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-accent-cta bg-accent-cta px-3.5 py-1.5 text-[13px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover"
           >
             <Plus className="h-4 w-4" />
             {t("skillGroups.createNew")}
@@ -261,7 +261,7 @@ export function SkillGroups({ projectId }: Props) {
           {skillGroups.map((group) => (
             <div
               key={group.id}
-              className="flex flex-col rounded-xl border border-border-subtle bg-surface p-4 shadow-card"
+              className="flex flex-col rounded-xl border border-border-subtle bg-surface p-4 shadow-card transition-all hover:border-accent-border hover:shadow-card-hover"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -269,7 +269,7 @@ export function SkillGroups({ projectId }: Props) {
                     <h2 className="truncate text-[14px] font-semibold text-primary">
                       {group.name}
                     </h2>
-                    <span className="rounded-full bg-accent-bg px-2 py-0.5 text-[11px] font-medium text-accent-light">
+                    <span className="rounded-full border border-brand-purple-border bg-brand-purple-bg px-2 py-0.5 text-[11px] font-medium text-brand-purple-text">
                       {t("skillGroups.memberCount", { count: group.members.length })}
                     </span>
                   </div>
@@ -281,7 +281,7 @@ export function SkillGroups({ projectId }: Props) {
                   <button
                     type="button"
                     onClick={() => openEditModal(group)}
-                    className="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-primary"
+                    className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-accent"
                     title={t("common.edit")}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -289,7 +289,7 @@ export function SkillGroups({ projectId }: Props) {
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(group)}
-                    className="rounded-md p-1.5 text-muted hover:bg-surface-hover hover:text-red-500"
+                    className="rounded-md p-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-danger"
                     title={t("common.delete")}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -312,11 +312,11 @@ export function SkillGroups({ projectId }: Props) {
                 )}
               </div>
 
-              <div className="mt-4 flex items-center justify-end gap-2 border-t border-border-subtle pt-3">
+              <div className="mt-4 flex items-center justify-end gap-2 border-t border-border-faint pt-3">
                 <button
                   type="button"
                   onClick={() => openUndoDialog(group)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-background px-2.5 py-1 text-[12px] text-secondary hover:bg-surface-hover"
+                  className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-background px-2.5 py-1 text-[12px] text-secondary transition-colors hover:border-accent-border hover:bg-surface-hover"
                 >
                   <Undo2 className="h-3.5 w-3.5" />
                   {t("skillGroups.safeUndo")}
@@ -325,7 +325,7 @@ export function SkillGroups({ projectId }: Props) {
                   type="button"
                   disabled={group.members.length === 0}
                   onClick={() => openApplyDialog(group)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-accent-border bg-accent-dark px-3 py-1 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-lg border border-accent-cta bg-accent-cta px-3 py-1 text-[12px] font-medium text-white shadow-sm transition-colors hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
                 >
                   <Send className="h-3.5 w-3.5" />
                   {projectId ? t("skillGroups.applyToThisProject") : t("skillGroups.applyToProjects")}
@@ -393,7 +393,7 @@ export function SkillGroups({ projectId }: Props) {
                         className={cn(
                           "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[12px]",
                           selected
-                            ? "border-accent-border bg-accent-bg/40 text-primary"
+                            ? "border-accent-border bg-accent-bg text-primary"
                             : "border-border-subtle bg-background text-tertiary"
                         )}
                       >
@@ -401,7 +401,7 @@ export function SkillGroups({ projectId }: Props) {
                           className={cn(
                             "flex h-4 w-4 shrink-0 items-center justify-center rounded-md border",
                             selected
-                              ? "border-accent-border bg-accent-dark text-white"
+                              ? "border-accent-cta bg-accent-cta text-white"
                               : "border-border-subtle"
                           )}
                         >
@@ -429,7 +429,7 @@ export function SkillGroups({ projectId }: Props) {
                 type="button"
                 disabled={savingGroup || !editingGroup.name.trim()}
                 onClick={handleSaveGroup}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {savingGroup ? t("common.loading") : t("common.save")}
               </button>
@@ -472,14 +472,14 @@ export function SkillGroups({ projectId }: Props) {
                         className={cn(
                           "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-[13px]",
                           checked
-                            ? "border-accent-border bg-accent-bg/40 text-primary"
+                            ? "border-accent-border bg-accent-bg text-primary"
                             : "border-border-subtle bg-background text-tertiary"
                         )}
                       >
                         <span
                           className={cn(
                             "flex h-4 w-4 items-center justify-center rounded-md border",
-                            checked ? "border-accent-border bg-accent-dark text-white" : "border-border-subtle"
+                            checked ? "border-accent-cta bg-accent-cta text-white" : "border-border-subtle"
                           )}
                         >
                           {checked && <Check className="h-3 w-3" />}
@@ -522,7 +522,7 @@ export function SkillGroups({ projectId }: Props) {
                 type="button"
                 disabled={applyBusy || applyTargetIds.size === 0}
                 onClick={handleConfirmApply}
-                className="rounded-lg border border-accent-border bg-accent-dark px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-accent disabled:opacity-50"
+                className="rounded-lg border border-accent-cta bg-accent-cta px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:opacity-50"
               >
                 {applyBusy ? t("common.loading") : t("common.confirm")}
               </button>
@@ -564,7 +564,7 @@ export function SkillGroups({ projectId }: Props) {
                         className={cn(
                           "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium",
                           item.action === "remove"
-                            ? "bg-red-500/15 text-red-600 dark:text-red-400"
+                            ? "border border-danger-border bg-danger-bg text-danger"
                             : "bg-surface-hover text-muted"
                         )}
                       >
@@ -587,7 +587,7 @@ export function SkillGroups({ projectId }: Props) {
                 type="button"
                 disabled={undoBusy || undoPlan.length === 0}
                 onClick={handleConfirmUndo}
-                className="rounded-lg border border-red-500/30 bg-red-600 px-3.5 py-1.5 text-[12px] font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                className="rounded-lg border border-danger-border bg-danger px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm hover:opacity-90 disabled:opacity-50"
               >
                 {undoBusy ? t("common.loading") : t("skillGroups.confirmUndo")}
               </button>
