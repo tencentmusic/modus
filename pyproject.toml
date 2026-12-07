@@ -86,6 +86,7 @@ include = [
     "/ARCHITECTURE.md",
     "/AGENTS.md",
     "/CONTRIBUTING.md",
+    "/hatch_build.py",
     "/README.md",
     "/READMEs/README.en.md",
     "/docs",
@@ -102,6 +103,7 @@ include = [
     "/pyproject.toml",
     "/schemas",
     "/scripts",
+    "/skills/modus-desktop",
     "/skills/modus-development",
     "/tests",
     "/src/modus",
@@ -110,6 +112,8 @@ include = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/modus"]
+
+[tool.hatch.build.targets.wheel.hooks.custom]
 
 # Schemas are runtime resources; package them beneath the importable namespace so
 # installed wheels and source checkouts resolve the same logical contracts.

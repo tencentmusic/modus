@@ -25,6 +25,7 @@ from ..commands.maintenance_scope import (
 )
 from ..manifest import Manifest
 from ..paths import ModusPaths
+from . import desktop
 from .common import (
     JsonObject,
     is_interactive,
@@ -313,6 +314,11 @@ class _UpdateSession:
             if include_person
             else self_update.disabled_report()
         )
+        if include_person and carried is None:
+            desktop_preview = desktop.preview_bundled_app_update()
+            if desktop_preview.get("status") != "skipped":
+                self_report = dict(self_report)
+                self_report["desktopUpdate"] = desktop_preview
         return cls(
             root=root,
             accept_major=accept_major,
@@ -375,6 +381,13 @@ class _UpdateSession:
     def apply_personal(self, *, json_output: bool) -> None:
         """Apply or re-exec the personal package phase before project writes."""
 
+        if self.carried_self_update is not None:
+            desktop_result = desktop.sync_bundled_app(quiet=json_output)
+            if desktop_result.get("status") != "skipped":
+                self.self_update_report = dict(self.self_update_report)
+                self.self_update_report["desktopUpdate"] = desktop_result
+            return
+
         if not self.include_person:
             return
         self.self_update_report = self_update.run_self_update(accept_major=self.accept_major)
@@ -402,6 +415,17 @@ class _UpdateSession:
                 json_output=json_output,
                 allow_downgrade=self.allow_downgrade,
             )
+        # 仅个人升级或 Python 包已是最新版本时，同步本地桌面应用。
+        # 若刚刚完成包升级，通过独立子进程读取新包中的随包桌面应用。
+        if self.self_update_report["status"] in {"upgraded", "current", "skipped-editable"}:
+            desktop_result = (
+                desktop.sync_bundled_app_subprocess()
+                if self.self_update_report["status"] == "upgraded"
+                else desktop.sync_bundled_app(quiet=json_output)
+            )
+            if desktop_result.get("status") != "skipped":
+                self.self_update_report = dict(self.self_update_report)
+                self.self_update_report["desktopUpdate"] = desktop_result
 
     # 项目执行委托领域服务，终端层仅合并两个阶段状态。
     # 个人模式不对项目清单执行更新，即使当前目录已接入。

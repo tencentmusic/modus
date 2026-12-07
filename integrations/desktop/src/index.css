@@ -1,0 +1,241 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light theme (default) — Tencent Blue & Cool Silver visual language */
+  :root {
+    --app-scale: 1;
+    --color-bg: #F5F7FA;
+    --color-bg-secondary: #EFF2F7;
+    --color-surface: #FFFFFF;
+    --color-surface-hover: #F2F5FA;
+    --color-surface-active: #E6EDF7;
+    --color-border: #C5CCD6;
+    --color-border-subtle: #DFE4EC;
+    --color-border-faint: #ECEFF5;
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(0, 82, 217, 0.02);
+    --shadow-card-hover: 0 6px 16px rgba(15, 23, 42, 0.07), 0 2px 6px rgba(0, 82, 217, 0.05);
+    --color-text-primary: #111827;
+    --color-text-secondary: #263042;
+    --color-text-tertiary: #4B5565;
+    --color-text-muted: #667085;
+    --color-text-faint: #8B94A3;
+
+    /* Primary: Tencent Blue (#0052D9, RGB 0 82 217) */
+    --color-accent: #0052D9;
+    --color-accent-light: #1D66E5;
+    --color-accent-dark: #0042B3;
+    --color-accent-cta: #0052D9;
+    --color-accent-cta-hover: #0042B3;
+    --color-accent-bg: rgba(0, 82, 217, 0.08);
+    --color-accent-border: rgba(0, 82, 217, 0.24);
+
+    /* Auxiliary 1: 闪烁银 Sparkling Silver (#ADB0B1, PANTONE 10104 C) */
+    --color-brand-silver: #ADB0B1;
+    --color-brand-silver-text: #5C6266;
+    --color-brand-silver-bg: rgba(173, 176, 177, 0.16);
+    --color-brand-silver-border: rgba(173, 176, 177, 0.42);
+
+    /* Auxiliary 2: 艳丽紫 Vibrant Purple (#9B26B6, PANTONE 2592 C) */
+    --color-brand-purple: #9B26B6;
+    --color-brand-purple-text: #831D9B;
+    --color-brand-purple-bg: rgba(155, 38, 182, 0.09);
+    --color-brand-purple-border: rgba(155, 38, 182, 0.26);
+
+    /* Auxiliary 3: 明净绿 Clear Teal (#00A9CE, PANTONE 312 C) */
+    --color-brand-teal: #00A9CE;
+    --color-brand-teal-text: #007691;
+    --color-brand-teal-bg: rgba(0, 169, 206, 0.10);
+    --color-brand-teal-border: rgba(0, 169, 206, 0.28);
+
+    /* Auxiliary 4: 春天绿 Spring Green (#79C000, PANTONE 3561 C) */
+    --color-brand-spring: #79C000;
+    --color-brand-spring-text: #467300;
+    --color-brand-spring-bg: rgba(121, 192, 0, 0.12);
+    --color-brand-spring-border: rgba(121, 192, 0, 0.34);
+
+    /* Auxiliary 5: 活力橙 Vibrant Orange (#FF671F, PANTONE 165 C) */
+    --color-brand-orange: #FF671F;
+    --color-brand-orange-text: #C44306;
+    --color-brand-orange-bg: rgba(255, 103, 31, 0.10);
+    --color-brand-orange-border: rgba(255, 103, 31, 0.28);
+
+    /* Semantic danger */
+    --color-danger: #D92D20;
+    --color-danger-bg: rgba(217, 45, 32, 0.09);
+    --color-danger-border: rgba(217, 45, 32, 0.28);
+  }
+
+  /* Dark theme — Deep Midnight Slate + Luminous Tencent Blue */
+  .dark {
+    --color-bg: #0B0F17;
+    --color-bg-secondary: #0F1420;
+    --color-surface: #151B28;
+    --color-surface-hover: #1B2335;
+    --color-surface-active: #243047;
+    --color-border: #2C374C;
+    --color-border-subtle: #1F283A;
+    --color-border-faint: #182030;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.38);
+    --shadow-card-hover: 0 6px 18px rgba(0, 0, 0, 0.50), 0 0 0 1px rgba(75, 142, 255, 0.16);
+    --color-text-primary: #F1F5FA;
+    --color-text-secondary: #D6DDE8;
+    --color-text-tertiary: #9DA8BA;
+    --color-text-muted: #8592A6;
+    --color-text-faint: #636F82;
+
+    /* Primary: Tencent Blue (Dark-calibrated for WCAG AA contrast) */
+    --color-accent: #4B8EFF;
+    --color-accent-light: #78ACFF;
+    --color-accent-dark: #1664E0;
+    --color-accent-cta: #1664E0;
+    --color-accent-cta-hover: #2672EE;
+    --color-accent-bg: rgba(75, 142, 255, 0.14);
+    --color-accent-border: rgba(75, 142, 255, 0.34);
+
+    /* Auxiliary 1: 闪烁银 */
+    --color-brand-silver: #ADB0B1;
+    --color-brand-silver-text: #C2C6C8;
+    --color-brand-silver-bg: rgba(173, 176, 177, 0.14);
+    --color-brand-silver-border: rgba(173, 176, 177, 0.30);
+
+    /* Auxiliary 2: 艳丽紫 */
+    --color-brand-purple: #C65AE0;
+    --color-brand-purple-text: #DF92F2;
+    --color-brand-purple-bg: rgba(155, 38, 182, 0.18);
+    --color-brand-purple-border: rgba(198, 90, 224, 0.38);
+
+    /* Auxiliary 3: 明净绿 */
+    --color-brand-teal: #00A9CE;
+    --color-brand-teal-text: #3FD4F4;
+    --color-brand-teal-bg: rgba(0, 169, 206, 0.15);
+    --color-brand-teal-border: rgba(0, 169, 206, 0.36);
+
+    /* Auxiliary 4: 春天绿 */
+    --color-brand-spring: #79C000;
+    --color-brand-spring-text: #A5E43B;
+    --color-brand-spring-bg: rgba(121, 192, 0, 0.14);
+    --color-brand-spring-border: rgba(121, 192, 0, 0.34);
+
+    /* Auxiliary 5: 活力橙 */
+    --color-brand-orange: #FF671F;
+    --color-brand-orange-text: #FF945E;
+    --color-brand-orange-bg: rgba(255, 103, 31, 0.16);
+    --color-brand-orange-border: rgba(255, 103, 31, 0.38);
+
+    /* Semantic danger */
+    --color-danger: #F87171;
+    --color-danger-bg: rgba(248, 113, 113, 0.14);
+    --color-danger-border: rgba(248, 113, 113, 0.35);
+  }
+
+  /* System preference fallback (when no .dark class and user chose "system") */
+  @media (prefers-color-scheme: dark) {
+    :root:not(.dark) {
+      /* JS will add .dark class, but this is a brief fallback */
+    }
+  }
+
+  html,
+  body,
+  #root {
+    height: calc(100vh / var(--app-scale));
+    width: calc(100vw / var(--app-scale));
+  }
+
+  body {
+    @apply bg-background text-primary font-sans antialiased overflow-hidden;
+    letter-spacing: -0.005em;
+  }
+}
+
+@layer components {
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .app-page {
+    @apply mx-auto flex min-h-full w-full max-w-[1200px] flex-col gap-6 pb-8;
+  }
+
+  .app-page-narrow {
+    @apply max-w-[1040px];
+  }
+
+  .app-page-header {
+    @apply border-b border-border-subtle pb-4;
+  }
+
+  .app-page-title {
+    @apply text-[17px] font-semibold tracking-tight text-primary;
+  }
+
+  .app-page-subtitle {
+    @apply mt-1.5 text-[13px] leading-5 text-muted;
+  }
+
+  .app-section-title {
+    @apply text-[12px] font-semibold uppercase tracking-[0.08em] text-muted;
+  }
+
+  .app-panel {
+    @apply rounded-xl border border-border-subtle bg-surface;
+  }
+
+  .app-panel-muted {
+    @apply rounded-xl border border-border-subtle bg-bg-secondary;
+  }
+
+  .app-toolbar {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+
+  .app-toolbar-segmented {
+    @apply h-10;
+  }
+
+  .app-toolbar-button {
+    @apply inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg text-[13px] font-medium transition-colors outline-none;
+  }
+
+  .app-toolbar-button-secondary {
+    @apply border border-border-subtle bg-surface px-2.5 text-muted hover:bg-surface-hover hover:text-secondary;
+  }
+
+  .app-toolbar-button-primary {
+    @apply border border-accent-cta bg-accent-cta px-3 text-white shadow-sm hover:border-accent-cta-hover hover:bg-accent-cta-hover;
+  }
+
+  .app-input {
+    @apply h-10 rounded-lg border border-border-subtle bg-surface px-3 text-[13px] text-secondary outline-none transition-colors placeholder:text-faint focus:border-accent-border;
+  }
+
+  .app-segmented {
+    @apply flex rounded-lg border border-border-subtle bg-bg-secondary p-0.5;
+  }
+
+  .app-segmented-button {
+    @apply whitespace-nowrap rounded-md px-3 py-2 text-[13px] font-medium text-muted transition-colors outline-none hover:text-secondary;
+  }
+
+  .app-segmented-button-active {
+    @apply bg-surface text-accent shadow-sm;
+  }
+
+  .app-button-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-accent-cta bg-accent-cta px-4 py-2.5 text-[13px] font-medium text-white shadow-sm transition-colors outline-none hover:border-accent-cta-hover hover:bg-accent-cta-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .app-button-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-border-subtle bg-surface px-4 py-2.5 text-[13px] font-medium text-secondary transition-colors outline-none hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .app-badge {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-hover px-2.5 py-1 text-[12px] font-medium text-tertiary;
+  }
+}
