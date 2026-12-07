@@ -8,6 +8,6 @@ convenience namespace with an accidental compatibility burden.
 
 from typing import Final
 
-__version__: Final = "0.0.7"
+__version__: Final = "0.0.8"
 
 __all__ = ["__version__"]
