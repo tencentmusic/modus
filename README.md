@@ -129,7 +129,7 @@ modus init
 将业务概念、规则和场景关联到实际代码，标明材料与当前实现的差异。
 ```
 
-Agent 会逐份读取已确认范围内的材料，继续查看文档集合的子目录与子文档，再与当前实现交叉核验。材料的读取依赖 Agent 平台可用的文件、文档、网页与图像读取能力。查阅需要登录或交互的业务网站时，平台需具备浏览器或 Computer Use 能力，并由你提供访问权限与查阅范围。当前工作流的材料覆盖细则见[证据创作契约](src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/index.md#材料覆盖)。
+Agent 会逐份读取已确认范围内的材料，继续查看文档集合的子目录与子文档，再与当前实现交叉核验。材料的读取依赖 Agent 平台可用的文件、文档、网页与图像读取能力。查阅需要登录或交互的业务网站时，平台需具备浏览器或 Computer Use 能力，并由你提供访问权限与查阅范围。当前工作流的材料覆盖细则见[证据创作契约](src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/index.md#材料覆盖)。
 
 `/modus-init` 是 Agent 对话中的知识创作工作流；终端里的 `modus init` 负责项目接入。Agent 会先确认 Domain/Module 范围，再逐域撰写正文。若平台以 Skill 名称呈现能力，可直接要求它“使用 modus-init，结合当前项目和这些材料初始化知识”。
 
@@ -307,7 +307,7 @@ C · 日常使用     按任务联读知识、团队约束和当前源码，执�
 
 **怎样找到这次改动真正需要的规则？** 日常任务直接读取当前 Markdown 与源码，初始化证据包仅服务当轮创作。知识检索把标题、路径等结构信号与 BM25 词项匹配分别排序，再用倒数排名融合（RRF）合并。命中的规则连同适用条件、例外和恢复说明一起交付，截断处给出续读位置。已有证据足以支持决定时，Agent 可以直接进入 C4。[检索排序实现](src/modus/retrieval/stages/ranking.py)
 
-**修改重试策略后，哪些知识要跟着改？** 以订单回调为例，Agent 先核对重复通知的返回值和订单状态的实际变化。若返回契约改变，就修订原规则及其引用。若只重构了函数内部，规则和源码锚点仍准确，核对后即可结束。[日常任务的阶段与停止条件](src/modus/scaffold/templates/skills/using-modus/references/consumption.md)
+**修改重试策略后，哪些知识要跟着改？** 以订单回调为例，Agent 先核对重复通知的返回值和订单状态的实际变化。若返回契约改变，就修订原规则及其引用。若只重构了函数内部，规则和源码锚点仍准确，核对后即可结束。[何时同步知识](src/modus/scaffold/templates/skills/using-modus/SKILL.md#何时同步知识)
 
 ### 知识模型
 
@@ -428,6 +428,7 @@ modus uninstall --person --dry-run
 | `/modus-init` | 从当前代码、构建上下文和材料创建完整项目知识；已有正式 Scope 时自动按 reinit 处理。 |
 | `/modus-reinit` | 复用稳定 Domain/Module 身份，全量复核并重新整理已有正文。 |
 | `/modus-update-knowledge` | 针对明确材料或局部事实，更新受影响知识而不重跑全仓分析。 |
+| `/modus-skill-settings` | 查看或切换当前项目的 Skill 自调用设置，并同步到已安装的宿主。 |
 
 首次运行 `/modus-init` 时，可同时向 Agent 提供已知的项目边界、多份业务与技术文档、Wiki 目录、授权查阅的网站和团队约束。具体提示词见[创建项目知识](#3-创建项目知识)。Agent 会先整理 Domain/Module 范围供确认，再逐域回读源码并写入正文。完成后从 `modus/knowledge/architecture-overview.md` 沿 Domain 的 `SKILL.md` 进入相关 Module，抽查一个真实场景的规则、失败恢复与验证入口是否能在当前源码中找到依据，并像审阅代码一样审阅新增正文。
 
@@ -445,10 +446,10 @@ modus uninstall --person --dry-run
 
 ### 自动知识能力
 
-- `using-modus`：只在任务需要当前项目事实时渐进加载知识，并在修改任务交付前判断是否产生长期知识影响。
+- `using-modus`：任务需要当前项目事实时按需查阅知识。项目没有知识正文或只有安装种子时，代码改动验收后可直接交付。已有部分正文时，仍核对改动对它的影响。
 - `modus-sync-knowledge`：对已知或待查明的长期影响定向调查，完成最小、原位、可验证的正文修订。
 
-它们属于 Agent 生命周期，不是要求用户额外记忆或逐次执行的工作流。
+这两项能力默认允许自动调用。`modus-update-knowledge` 也可由明确的局部维护请求触发，初始化和重建需要用户明确要求。查看或切换时用 `/modus-skill-settings`，也可以直接说“关闭当前项目的知识同步自调用”。设置入口默认可按意图调用。它会同时更新项目、宿主副本与索引。工作流需要已关闭的 Skill 时，本轮已点名或授权即可使用，否则会说明用途并询问一次。拒绝则跳过该 Skill。
 
 日常使用时，直接向 Agent 提出具体任务，例如“检查订单回调的重复通知与重试规则，找到实现和验证入口，并修复已确认的问题”。Agent 按需沿概览、Domain 和 Module 读取相关知识，再用当前源码核验；若本次修改改变了长期契约、规则、状态或源码锚点，交付前才修订对应正文。你也可以从 `architecture-overview.md` 沿链接手动阅读，遇到文档与实现不一致时以当前源码为准，再定向修订知识。
 

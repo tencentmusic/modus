@@ -14,6 +14,8 @@ CLI 更新与项目资产更新拥有不同所有者，维护示例时保留两�
 
 只处理当前产品安装。保留 `modus/knowledge` 和人工修改；没有安装清单时不根据目录名接管文件，也不扫描或清理其他包、插件、旧目录或其他项目。
 
+从旧布局升级时，全量创作细则从 `using-modus/references/authoring/` 移至 `modus-init/references/authoring/`，其中的 `incremental.md` 单独移至 `modus-update-knowledge/references/incremental.md`。手工指引或未完成的执行卡仍引用旧模板时，从新入口找到同一细则，沿用原卡的范围与进度。更新会报告并保留用户编辑过的旧文件。
+
 ## 完成检查
 
-检查 `modus --version`、`modus status --json` 与所选平台的六个技能。遇到权限或文件冲突时报告准确原因；不改用未经授权的删除或整目录覆盖。框架资产重投影使用 CLI init/update，不触发知识重新初始化。
+检查 `modus --version` 和 `modus status --json`，按更新预览核对所选平台的受管技能。遇到权限或文件冲突时报告具体路径与原因，保留用户改动。框架资产重投影使用 CLI init/update，不触发知识重新初始化。

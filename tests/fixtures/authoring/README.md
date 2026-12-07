@@ -36,7 +36,7 @@ python tests/fixtures/authoring/async-import/import_source.py
 
 ## 随包示例与维护者基准
 
-[编辑合同](../../../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/editorial.md)定义稳定表达要求，[成对反例](../../../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/examples.md)摘取本目录的少量片段，展示问题稿、改进稿及理由。[执行策略](../../../src/modus/scaffold/templates/skills/using-modus/references/authoring/execution-strategy.md)负责组织上下文、写作和评审，不改变质量要求。
+[编辑合同](../../../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/editorial.md)定义稳定表达要求，[成对反例](../../../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/examples.md)摘取本目录的少量片段，展示问题稿、改进稿及理由。[执行策略](../../../src/modus/scaffold/templates/skills/modus-init/references/authoring/execution-strategy.md)负责组织上下文、写作和评审，不改变质量要求。
 
 随包样例只包含自足的 Markdown 片段，不依赖用户安装目录中不存在的本目录。更新片段时按案例编号核对完整样稿，避免摘录事实漂移。完整教学源码、参考稿和审核答案留在维护者 fixtures 中，不进入用户技能；按当前打包规则会随源码包发布。
 

@@ -29,6 +29,7 @@ from ..platforms.sections import (
     section_block,
 )
 from ..scaffold import scaffold_project
+from ..scaffold.skill_settings import merge_edited_invocation, project_invocation_overrides
 from ..versioning import bump_kind
 from .install_state import InstallTransaction, unsafe_target_issue, validate_install_root
 
@@ -82,7 +83,10 @@ def _managed_assets_match_manifest(paths: ModusPaths, manifest: Manifest) -> boo
 # 期望资产在临时根渲染，当前配置读取失败时保留历史项目回退行为。
 # 实际写入仍由后续所有权检查和事务负责。
 def _render_desired(
-    desired_paths: ModusPaths, old: Manifest, installed_paths: ModusPaths
+    desired_paths: ModusPaths,
+    old: Manifest,
+    installed_paths: ModusPaths,
+    invocation_overrides: dict[str, bool] | None = None,
 ) -> Manifest:
     try:
         installed_config = ModusConfig.read(installed_paths)
@@ -97,7 +101,28 @@ def _render_desired(
         old.platforms,
         kind=kind,
         workspace_members=workspace_members,
+        invocation_overrides=invocation_overrides,
     )
+
+
+def _retired_directories(old: Manifest) -> set[Path]:
+    """仅从旧清单推导退役容器，不遍历或认领用户自建目录。"""
+    roots = {
+        Path(entry.path).parent / "references"
+        for entry in old.files
+        if entry.template == "skills/using-modus/SKILL.md"
+    }
+    directories: set[Path] = set()
+    for entry in old.files:
+        if entry.path.startswith(".modus/hooks/"):
+            directories.add(Path(".modus/hooks"))
+        if entry.template.startswith("skills/using-modus/references/"):
+            parents = Path(entry.path).parents
+            for parent in parents:
+                if parent in roots:
+                    directories.update(p for p in parents if p.is_relative_to(parent))
+                    break
+    return directories
 
 
 # 清单摘要表示框架拥有的基线，用户编辑不能被重新认领为可覆盖内容。
@@ -146,7 +171,9 @@ def reconcile_desired_manifest(
         action = _apply_file(
             target, desired_content, old_file, desired_file, rel, user_edited, conflicted
         )
-        if action == "skipped":
+        if action in {"skipped", "invocation-applied"}:
+            if action == "invocation-applied":
+                applied.append(rel)
             if old_file is not None:
                 next_manifest.files.append(old_file)
             continue
@@ -176,17 +203,18 @@ def reconcile_desired_manifest(
         elif action == "skipped":
             next_manifest.files.append(old_file)
 
-    # 旧启动器按清单摘要退役后只移除空容器，保留用户追加的脚本。
-    if any(rel.startswith(".modus/hooks/") for rel in old_files):
-        hooks_directory = paths.root / ".modus/hooks"
-        if hooks_directory.is_dir() and not hooks_directory.is_symlink():
-            try:
-                hooks_directory.rmdir()
-            except OSError as exc:
-                if exc.errno not in {errno.ENOTEMPTY, errno.EEXIST}:
-                    raise
-            else:
-                removed_directories.append(".modus/hooks")
+    # 先退役有所有权的文件，再自下而上删除空目录。用户子项会阻止 rmdir。
+    for directory in sorted(_retired_directories(old), key=lambda p: (-len(p.parts), p)):
+        target = paths.root / directory
+        if not target.is_dir() or target.is_symlink():
+            continue
+        try:
+            target.rmdir()
+        except OSError as exc:
+            if exc.errno not in {errno.ENOTEMPTY, errno.EEXIST}:
+                raise
+        else:
+            removed_directories.append(directory.as_posix())
 
     _apply_sections(
         paths, old, old_files, desired_paths, desired, next_manifest, applied, added, user_edited
@@ -233,8 +261,10 @@ def _apply_file(
     if current_hash == desired_file.sha256:
         return "unchanged"
     if current_hash != old_file.sha256:
-        user_edited.append(rel)
-        return "skipped"
+        action = merge_edited_invocation(target, desired_content, desired_file, old_file.sha256)
+        if action != "replaceable":
+            user_edited.append(rel)
+            return action
 
     _write_text(target, desired_content, rel)
     return "applied"
@@ -415,7 +445,11 @@ def run_update(root: str | Path, accept_major: bool = False, allow_downgrade: bo
         return _blocked(old.framework_version, kind, "安装包降级需要 --allow-downgrade")
     with tempfile.TemporaryDirectory(prefix="modus-update-desired.") as scratch:
         desired_paths = ModusPaths.for_root(scratch)
-        desired = _render_desired(desired_paths, old, paths)
+        try:
+            invocation_overrides = project_invocation_overrides(paths, old)
+        except (OSError, ValueError) as exc:
+            return _blocked(old.framework_version, kind, str(exc))
+        desired = _render_desired(desired_paths, old, paths, invocation_overrides)
         relative = _manifest_paths(old) | _manifest_paths(desired)
         targets = [paths.root / rel for rel in sorted(relative)] + [
             paths.manifest_path,
@@ -496,14 +530,18 @@ def preview_update(
                 destination = target / rel
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(raw)
-        # 目录退役预览只记录非受管子项的存在，不读取或复制用户脚本。
-        legacy_directory = paths.root / ".modus/hooks"
-        if any(entry.path.startswith(".modus/hooks/") for entry in manifest.files):
-            if legacy_directory.is_dir() and not legacy_directory.is_symlink():
-                preview_directory = target / ".modus/hooks"
-                preview_directory.mkdir(parents=True, exist_ok=True)
-                if any(paths.relative(child) not in rels for child in legacy_directory.iterdir()):
-                    tempfile.mkdtemp(prefix="unmanaged-", dir=preview_directory)
+        # 镜像清单能证明的目录结构。其他子项只用占位目录表示，不读取用户内容。
+        directories = _retired_directories(manifest)
+        known_paths = {paths.root / rel for rel in rels}
+        known_paths.update(paths.root / directory for directory in directories)
+        for directory in directories:
+            source = paths.root / directory
+            if not source.is_dir() or source.resolve() != source:
+                continue
+            destination = target / directory
+            destination.mkdir(parents=True, exist_ok=True)
+            if any(child not in known_paths for child in source.iterdir()):
+                tempfile.mkdtemp(prefix="unmanaged-", dir=destination)
         result = run_update(target, accept_major=accept_major, allow_downgrade=allow_downgrade)
     result["dryRun"] = True
     result["message"] = "[dry-run] " + result.get("message", "")

@@ -130,7 +130,7 @@ Connect business concepts, rules, and scenarios to the code.
 Identify differences between the material and the current implementation.
 ```
 
-The agent reads each source within the confirmed scope, follows document collections into their subdirectories and child pages, and checks the content against current implementation. Access depends on the coding agent’s file, document, web and image-reading capabilities. Websites that require login or interaction need browser or Computer Use capabilities, along with access and a reading scope supplied by you. The current workflow defines these steps in its [material coverage contract](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/index.md#材料覆盖).
+The agent reads each source within the confirmed scope, follows document collections into their subdirectories and child pages, and checks the content against current implementation. Access depends on the coding agent’s file, document, web and image-reading capabilities. Websites that require login or interaction need browser or Computer Use capabilities, along with access and a reading scope supplied by you. The current workflow defines these steps in its [material coverage contract](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/index.md#材料覆盖).
 
 `/modus-init` is the knowledge-authoring workflow in an agent conversation; the terminal command `modus init` connects the project. The agent confirms the Domain and Module scope before authoring each Domain. If the host exposes Skills by name, ask it to “use modus-init to initialize knowledge from this project and these materials.”
 
@@ -308,7 +308,7 @@ The analysis records where node, edge, or level budgets limit the partition. Com
 
 **How does the agent find the rule that matters for this change?** Everyday tasks read current Markdown and source directly. The initialization bundle serves only its authoring run. Retrieval ranks structural signals such as headings and paths separately from BM25 term matches and combines their ranks using reciprocal rank fusion (RRF). A matching rule comes with its conditions, exceptions, and recovery notes. A truncated entry points to where reading can continue. When existing evidence already supports a decision, the agent can proceed directly to C4. [Retrieval ranking](../src/modus/retrieval/stages/ranking.py)
 
-**What needs updating after a retry policy change?** For the order callback, the agent checks both the response to a duplicate notification and the resulting order state. If the response contract changes, it revises the rule and its references. For an internal refactor, the task can end once the agent confirms that the rule and its source anchors still hold. [Task stages and stopping conditions](../src/modus/scaffold/templates/skills/using-modus/references/consumption.md)
+**What needs updating after a retry policy change?** For the order callback, the agent checks both the response to a duplicate notification and the resulting order state. If the response contract changes, it revises the rule and its references. For an internal refactor, the task can end once the agent confirms that the rule and its source anchors still hold. [When to sync knowledge](../src/modus/scaffold/templates/skills/using-modus/SKILL.md#何时同步知识)
 
 ### Knowledge model
 
@@ -429,6 +429,7 @@ Use these entry points in an AI coding environment, not in a Shell.
 | `/modus-init` | Create complete project knowledge from current code, build context, and material; automatically behaves as reinit when a formal Scope exists. |
 | `/modus-reinit` | Reuse stable Domain and Module identities while fully reviewing and reorganizing existing prose. |
 | `/modus-update-knowledge` | Update knowledge affected by explicit material or local facts without rerunning repository-wide analysis. |
+| `/modus-skill-settings` | Inspect or change implicit invocation for a project skill across its installed hosts. |
 
 On the first `/modus-init` run, you can provide project boundaries, multiple business and technical documents, wiki directories, websites you authorize the agent to read, and team constraints. See [Author project knowledge](#3-author-project-knowledge) for an example prompt. The agent first organizes the Domain and Module scope for confirmation, then rereads source domain by domain and writes the prose. Afterward, start at `modus/knowledge/architecture-overview.md`, follow a Domain's `SKILL.md` into a relevant Module, and check that one real scenario's rules, failure recovery, and verification entry points are grounded in current source. Review the new prose as you would code.
 
@@ -446,10 +447,10 @@ For workspace member publication checks, use `modus knowledge verify --publicati
 
 ### Automatic knowledge capabilities
 
-- `using-modus` progressively loads knowledge only when a task needs project facts, then decides whether a modifying task caused durable knowledge impact.
+- `using-modus` reads project knowledge when the task needs it. If the project has no knowledge prose or only installation seeds, the agent can deliver a code change after validating it. If the project has even partial knowledge, the agent checks the change against it.
 - `modus-sync-knowledge` investigates known or uncertain lasting impacts and makes the smallest in-place, verifiable prose revision.
 
-These are agent lifecycle capabilities, not extra workflows that users must remember and invoke on every task.
+Both skills allow implicit invocation by default. An explicit request for local knowledge maintenance can also trigger `modus-update-knowledge`. Initialization and rebuilding require an explicit request. Use `/modus-skill-settings` to inspect or change the settings, or ask “Turn off automatic knowledge sync in this project.” The settings skill supports implicit invocation by default and updates the project files, host copies, and indexes together. If a workflow needs a disabled skill, the agent proceeds if you already named or authorized it for the current task. Otherwise it explains why and asks once. If you decline, it skips that skill.
 
 In everyday use, give the agent a concrete task, such as “Check the order callback's duplicate-notification and retry rules, find the implementation and verification entry points, and fix the confirmed issue.” The agent reads relevant knowledge through the overview, Domain, and Module as needed, then checks current source. It revises the corresponding prose before delivery only if the change affects a durable contract, rule, state, or source anchor. You can also follow links from `architecture-overview.md` yourself; if documentation and implementation disagree, use current source to verify the fact and update the knowledge accordingly.
 

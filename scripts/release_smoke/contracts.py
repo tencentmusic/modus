@@ -103,9 +103,10 @@ WORKFLOW_NAMES = frozenset(
         "modus-reinit",
         "modus-update-knowledge",
         "modus-sync-knowledge",
+        "modus-skill-settings",
     }
 )
-COMMAND_NAMES = frozenset({"init", "reinit", "update-knowledge"})
+COMMAND_NAMES = frozenset({"init", "reinit", "update-knowledge", "skill-settings"})
 PLATFORM_NAMES = frozenset({"claude", "codebuddy", "codex", "cursor", "dsh"})
 WHEEL_METADATA_HEADERS = (
     ("Description-Content-Type", "text/markdown"),
@@ -215,6 +216,10 @@ PACKAGE_BOUNDARIES = (
         "modus/scaffold/catalog.py",
         "modus/scaffold/project.py",
         "modus/scaffold/templates/README.md",
+        "modus/scaffold/templates/skills/using-modus/KNOWLEDGE-MAP.md",
+        *(f"modus/scaffold/templates/skills/{name}/agents/openai.yaml" for name in WORKFLOW_NAMES),
+        "modus/scaffold/templates/references/engineering-workflow.md",
+        "modus/scaffold/templates/references/framework-update.md",
         "modus/scaffold/writer.py",
     ),
 )

@@ -16,7 +16,7 @@
 
 Codex 与 DSH 通过 `platforms/rendering.py: render_agents_instructions` 渲染同一份 `AGENTS.md` 指引。安装清单按 `(path, marker)` 记录一份区块；平台增减仍保留这份指引，直到最后一个使用它的平台移除。适配器卸载同时更新清单的平台列表，完整卸载的预览按相同顺序计算共享区块的删除归属。
 
-Claude 与 DSH 的 model-invocable/user-invocable 两轴独立：自动能力 model-only，显式 init/reinit user-only，update-knowledge 支持二者。两者通过 `platforms/rendering.py: render_invocation_metadata` 共享已验证的 frontmatter 转换，其他宿主由各自适配器决定权限投影。
+Claude 与 DSH 的模型调用和用户调用两轴独立。默认情况下，using/sync 允许模型调用，init/reinit 由用户调用，update-knowledge 和 skill-settings 支持两种入口。项目可用 `/modus-skill-settings` 切换自调用。设置服务 `scaffold/skill_settings.py` 只编辑项目与已安装宿主的两个原生字段及受管索引，Codex 与 DSH 的共享区块只改一次。初始化、升级与扩展宿主沿用项目设置，显式入口和知识写入授权由原工作流维护。
 
 共享权限渲染复用 `skillmd.split_frontmatter` 的有界 YAML 解析，保留已有顶层配置，并补充缺失的布尔权限字段。仅序列化头部，正文逐字保留；头部沿用 LF/CRLF 换行，已有完整权限时直接返回原文。中立模板和其他宿主副本不受此转换影响。
 

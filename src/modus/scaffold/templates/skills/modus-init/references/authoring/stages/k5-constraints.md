@@ -5,7 +5,7 @@
 ## 输入与必读
 
 - 输入：K1 的技术栈、材料与规范状态；K2 的约束计划、保护范围与哈希；K3 的机制、配置生效链、反例和未决项；K4 的领域/模块成稿与逐篇验收结果。
-- 读取[团队规范](../framework/deliverables/team-standard.md)、[约束提炼](../../../../modus-init/references/constraint-extraction.md)、[机器消费](../evidence/machine-packet.md)、[跨域协作](../cross-domain.md)、[发布合同](../publication.md)。按[模块索引](../../../../modus-init/references/constraint-profiles/index.md)和[选择与组合](../../../../modus-init/references/constraint-profiles/composition.md)复核 K2/K3 的选用记录，只加载适用主题，不把参考项目政策复制过来。
+- 读取[团队规范](../framework/deliverables/team-standard.md)、[约束提炼](../../constraint-extraction.md)、[机器消费](../evidence/machine-packet.md)、[跨域协作](../cross-domain.md)、[发布合同](../publication.md)。按[模块索引](../../constraint-profiles/index.md)和[选择与组合](../../constraint-profiles/composition.md)复核 K2/K3 的选用记录，只加载适用主题，不把参考项目政策复制过来。
 - 机器输入仍属于 K1 的同一证据会话。前序正文提供事实导航与适用范围，规则成立仍须追溯原始源码、配置、测试、CI 或明确材料。
 
 ## 执行

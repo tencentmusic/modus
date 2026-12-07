@@ -5,25 +5,18 @@
 
 from typing import Final
 
-_PROJECT_EVIDENCE_ACTIVATION: Final = (
-    "当前任务需要本项目的业务知识、工程规范或实现证据时（包括确有项目知识价值的问答、文档或演示材料），"
-    "必须先加载 `.modus/skills/using-modus/SKILL.md` 或其平台接入副本，"
-    "在展开源码调查前先按技能检索相关知识正文；本轮已读且仍适用的正文直接复用。"
-    "只加载相关知识；技能、知识、CLI 或缓存缺失不阻塞任务。"
-    "与项目无关的任务（如查询股价、翻译给定文本）不加载 using-modus，"
-    "不检查 Modus 目录，也不查询项目知识。"
-    "面向用户的说明与新创作的知识默认使用简体中文；用户明确指定其他语言时遵从其要求。"
+MODUS_ENTRY_HINT: Final = (
+    "按任务选择 Skill 时，查看项目 `.modus/skills/<Skill 名>/` 下的调用设置。"
+    "自调用要求 `SKILL.md` 头部为 `disable-model-invocation: false`，"
+    "`agents/openai.yaml` 的 `policy` 下为 `allow_implicit_invocation: true`，且当前宿主允许调用。"
+    "工作流确需使用自调用未开启的 Skill 时，用户本轮已点名或授权即可继续，否则说明用途和范围，询问一次。"
+    "同意后在本轮使用，拒绝则跳过该 Skill 并继续原任务。"
+    "任务需要项目业务知识、工程规范或实现依据时，按上述设置选用 using-modus。"
+    "展开源码调查前查阅相关知识正文，本轮已读且适用的条目可复用。技能或知识不可用时沿当前源码和用户材料继续。"
+    "与项目无关或仅凭给定材料即可完成的任务跳过 Modus 目录与检索。"
+    "项目没有知识正文时，代码改动验收后直接交付。已有正文时按本轮实际差异核对知识影响，"
+    "受影响或影响尚未查清时按调用设置选用 modus-sync-knowledge。"
+    "面向用户的说明与新创作的知识默认使用简体中文，用户指定其他语言时按其要求。"
 )
-
-_KNOWLEDGE_RETENTION_CHECKPOINT: Final = (
-    "使用 using-modus 进行项目实现、公开契约、运行配置或源码锚点的变更时，"
-    "在实现与验证期间保留知识影响检查点。最终回复前，结合当前任务与实际差异，"
-    "判断长期知识语义或锚点是否发生变化。受影响或影响尚未查明时加载 modus-sync-knowledge；"
-    "无影响时静默完成检查。该检查是助手的语义判断，不要求额外命令、扫描、报告、"
-    "审批或持久化状态。"
-)
-
-# 供优先级说明与平台常驻指引共同引用的稳定入口。
-MODUS_ENTRY_HINT: Final = " ".join((_PROJECT_EVIDENCE_ACTIVATION, _KNOWLEDGE_RETENTION_CHECKPOINT))
 
 __all__ = ["MODUS_ENTRY_HINT"]

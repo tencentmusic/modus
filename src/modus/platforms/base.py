@@ -54,7 +54,7 @@ __all__ = [
 
 
 def is_model_invocable_skill(name: str) -> bool:
-    """Return whether a host may select ``name`` without explicit user invocation."""
+    """Return the package default before project invocation settings are applied."""
 
     return name in MODEL_INVOCABLE_SKILLS
 
@@ -189,7 +189,7 @@ class PlatformAdapter(ABC):
             f"{target_root}/SKILL.md",
             self._post_process_skill_md(
                 skill.body,
-                model_invocable=is_model_invocable_skill(skill.name),
+                model_invocable=skill.model_invocable,
                 user_invocable=is_user_invocable_skill(skill.name),
             ),
             template=f"skills/{skill.name}/SKILL.md",

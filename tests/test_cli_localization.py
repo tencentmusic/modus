@@ -130,7 +130,7 @@ def test_installation_projects_chinese_guidance_without_renaming_assets(tmp_path
         assert "默认使用简体中文" in content
         assert "using-modus" in content
     localization = (
-        tmp_path / ".modus/skills/using-modus/references/authoring/framework/localization.md"
+        tmp_path / ".modus/skills/modus-init/references/authoring/framework/localization.md"
     )
     assert "只有用户明确指定其他语言时才切换" in localization.read_text(encoding="utf-8")
 

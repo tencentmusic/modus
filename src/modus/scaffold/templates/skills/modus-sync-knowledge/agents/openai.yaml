@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modus Sync Knowledge"
+policy:
+  allow_implicit_invocation: true

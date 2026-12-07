@@ -9,9 +9,10 @@ import yaml
 from ..precedence import (
     MODUS_PRECEDENCE_NOTICE,
     USER_INVOKED_WORKFLOWS_SENTENCE,
+    invocation_index_line,
 )
 from ..skillmd import split_frontmatter
-from ..surface import EXPLICIT_SKILLS, INTENT_ROUTED_SKILLS
+from ..surface import CORE_SKILLS, EXPLICIT_SKILLS, INTENT_ROUTED_SKILLS
 from .models import Skill
 
 
@@ -84,7 +85,7 @@ def render_skill_index(skills: Sequence[Skill], heading: str) -> str:
         if name in by_name and name not in INTENT_ROUTED_SKILLS
     ]
     if explicit_only:
-        lines.append("**仅显式调用的主工作流（用户明确要求后加载）：**")
+        lines.append("**完整知识库工作流（按用户授权的范围执行）：**")
         lines.extend(_skill_line(skill) for skill in explicit_only)
         lines.append("")
 
@@ -93,7 +94,7 @@ def render_skill_index(skills: Sequence[Skill], heading: str) -> str:
     if maintenance is not None:
         lines.extend(
             [
-                "**知识影响调查与维护（自动执行）：**",
+                "**知识影响调查与维护（默认可自动调用）：**",
                 _skill_line(maintenance),
                 "",
             ]
@@ -106,4 +107,9 @@ def render_skill_index(skills: Sequence[Skill], heading: str) -> str:
         lines.extend(_skill_line(skill) for skill in remaining)
         lines.append("")
 
+    lines.append(
+        invocation_index_line(
+            name for name in CORE_SKILLS if name in by_name and by_name[name].model_invocable
+        )
+    )
     return "\n".join(lines).rstrip()

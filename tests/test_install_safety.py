@@ -64,22 +64,26 @@ def test_update_retires_unused_references_but_preserves_user_changes(
     run_init(tmp_path, list(available_platforms()))
     paths = ModusPaths.for_root(tmp_path)
     manifest = Manifest.read(paths)
-    template = "skills/modus-init/references/retired-guide.md"
+    template = "skills/using-modus/references/authoring/index.md"
     old_content = "# Previous guide" + newline
     retired: set[str] = set()
     for entry in list(manifest.files):
-        if entry.template != "skills/modus-init/SKILL.md":
+        if entry.template != "skills/using-modus/SKILL.md":
             continue
-        relative = (Path(entry.path).parent / "references/retired-guide.md").as_posix()
+        relative = (Path(entry.path).parent / "references/authoring/index.md").as_posix()
+        (tmp_path / relative).parent.mkdir(parents=True, exist_ok=True)
         # 所有权摘要绑定实际字节；Windows 文本写入转换不应伪造一次用户编辑。
         (tmp_path / relative).write_bytes(old_content.encode("utf-8"))
         manifest.add_file(relative, old_content, template)
         retired.add(relative)
     manifest.write(paths)
-    edited = ".agents/skills/modus-init/references/retired-guide.md"
+    edited = ".agents/skills/using-modus/references/authoring/index.md"
     assert edited in retired
     (tmp_path / edited).write_bytes(b"# User-maintained guide\n")
+    private = tmp_path / ".cursor/skills/using-modus/references/personal"
+    private.mkdir()
 
+    preview = preview_update(tmp_path)
     result = run_update(tmp_path)
 
     assert result["status"] == "partial"
@@ -87,6 +91,11 @@ def test_update_retires_unused_references_but_preserves_user_changes(
     assert result["userEditedFiles"] == [edited]
     assert all(not (tmp_path / relative).exists() for relative in retired - {edited})
     assert (tmp_path / edited).read_bytes() == b"# User-maintained guide\n"
+    assert preview["removedDirectories"] == result["removedDirectories"]
+    assert private.is_dir()
+    for relative in retired:
+        references = (tmp_path / relative).parents[1]
+        assert references.exists() == (relative == edited or references == private.parent)
 
 
 @pytest.mark.parametrize("kind", ["project", "workspace"])
@@ -115,13 +124,22 @@ def test_update_delivers_workflow_changes_to_every_host_and_retains_user_edits(
     manifest = Manifest.read(paths)
     manifest.framework_version = installed_version
     workflow_files = [
-        entry for entry in manifest.files if entry.template.startswith(("skills/", "commands/"))
+        entry
+        for entry in manifest.files
+        if entry.template.startswith(("skills/", "commands/", "references/"))
     ]
     expected = {entry.path: (tmp_path / entry.path).read_bytes() for entry in workflow_files}
     added = {
         entry.path
         for entry in workflow_files
-        if entry.template.endswith("/authoring/incremental.md")
+        if entry.template.endswith("/agents/openai.yaml")
+        or entry.template
+        in {
+            "skills/modus-update-knowledge/references/incremental.md",
+            "skills/using-modus/KNOWLEDGE-MAP.md",
+            "references/engineering-workflow.md",
+            "references/framework-update.md",
+        }
     }
     assert added
     for entry in workflow_files:

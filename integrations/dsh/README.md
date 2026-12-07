@@ -121,7 +121,7 @@ profile 的 `cordis.patch.yml` 是 YAML 列表。按 `id` 更新本插件条目�
 
 各工具的 `root` 默认为当前会话目录；从子目录或多仓工作区调用时，显式传入对应 Modus 根目录。`paths` 和 `changedFiles` 相对该根，插件不向父目录猜测另一个项目。
 
-代码任务收尾时，使用本任务实际修改的路径调用 `modus_knowledge_impact`。`validation` 必填：未验证或验证失败使用 `failed`。确认长期语义变化后加载 `modus-sync-knowledge`，通过原有 CAS 工作流修订并核验；明确要求专项维护时使用 `/modus-update-knowledge`。初始化与重建仍要求用户明确调用。
+代码任务收尾时，若没有项目知识正文，验收代码后直接交付。有正文时可用本任务实际修改的路径调用 `modus_knowledge_impact`，未验证或验证失败时传 `validation: failed`。已有知识受影响或影响未明时，按项目调用设置使用 `modus-sync-knowledge` 调查，通过原有 CAS 工作流修订并核验。明确要求专项维护时使用 `/modus-update-knowledge`。初始化与重建仍要求用户明确调用。
 
 工具返回 `{ "exitCode": 0, "result": { ... } }`。影响检查的退出码 `1`、核验的退出码 `4` 会与完整报告一同保留，需同时阅读报告与退出码。取消、超时、沙箱失败、截断或非法 JSON 会使工具失败。核验 `clean` 只证明检查覆盖的结构与锚点，不能代替事实回读和代码测试。
 

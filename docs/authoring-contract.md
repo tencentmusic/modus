@@ -2,7 +2,7 @@
 
 本契约规定单仓库知识的证据消费、范围建模、正文、维护、核验与发布。机器提取、检索排序和工作区聚合有各自的实现契约；[生命周期边界](knowledge-lifecycle-boundary.md)连接机器证据 N1–N6 与创作决策 K1–K6。
 
-安装后的[创作参考](../src/modus/scaffold/templates/skills/using-modus/references/authoring/index.md)是本契约供助手按需读取的模块化版本。指南和新创作知识默认使用简体中文，用户明确要求时才切换正文语言。Python 与模式负责稳定协议和写入安全，不注入另一份正文规范。
+安装后的[创作参考](../src/modus/scaffold/templates/skills/modus-init/references/authoring/index.md)是本契约供助手按需读取的模块化版本。指南和新创作知识默认使用简体中文，用户明确要求时才切换正文语言。Python 与模式负责稳定协议和写入安全，不注入另一份正文规范。
 
 “必须/不得”保护正确性、协议、所有权与安全；“应当”是可以由项目证据说明例外的默认规则；“可以”允许按复杂度和读者需求选择。示例标题与表格属于编辑指引，除非明确声明为传输契约。
 
@@ -57,7 +57,7 @@ K1 完整范围 → K2 全局主定义与跨域依赖
 ```
 
 
-运行时路由见[六阶段入口](../src/modus/scaffold/templates/skills/using-modus/references/authoring/index.md)：[开始或恢复](../src/modus/scaffold/templates/skills/using-modus/references/authoring/index.md#开始或恢复)统一判断续作、项目类型和稳定身份，阶段入口定义输入、动作与出口，共享细则维护唯一规则。编号用于导航和恢复，不新增机器状态。init/reinit 共用此路线；update/sync 仅复用受影响的细则。未授权委派时由同一作者执行；执行方式不改变完整范围和结束条件，保存检查点后按[执行策略](../src/modus/scaffold/templates/skills/using-modus/references/authoring/execution-strategy.md#在现有阶段内组织工作)继续。
+运行时路由见[六阶段入口](../src/modus/scaffold/templates/skills/modus-init/references/authoring/index.md)：[开始或恢复](../src/modus/scaffold/templates/skills/modus-init/references/authoring/index.md#开始或恢复)统一判断续作、项目类型和稳定身份，阶段入口定义输入、动作与出口，共享细则维护唯一规则。编号用于导航和恢复，不新增机器状态。init/reinit 共用此路线；update/sync 仅复用受影响的细则。未授权委派时由同一作者执行；执行方式不改变完整范围和结束条件，保存检查点后按[执行策略](../src/modus/scaffold/templates/skills/modus-init/references/authoring/execution-strategy.md#在现有阶段内组织工作)继续。
 
 <!--
 范围变更以入口归属和稳定身份为依据；目录移动不应触发领域身份重建。
@@ -65,13 +65,13 @@ K1 完整范围 → K2 全局主定义与跨域依赖
 
 ### K1：范围建模
 
-单域任务仍完成 K1～K6，共享规范与概览只处理已授权范围的影响，保留其他域与人工内容；具体执行见 [K1](../src/modus/scaffold/templates/skills/using-modus/references/authoring/stages/k1-scope.md)。
+单域任务仍完成 K1～K6，共享规范与概览只处理已授权范围的影响，保留其他域与人工内容；具体执行见 [K1](../src/modus/scaffold/templates/skills/modus-init/references/authoring/stages/k1-scope.md)。
 
 使用本轮经过身份核验的 `scope-discovery` 上下文；重建时使用 `reinit-diff` 获取当前基线证据，再由作者比较旧知识和当前实现；此 intent 不执行新旧差分。通过 `context` 和定向 `select` 消费证据，不把证据包目录或数据文件作为创作协议。机器证据不可用时读取当前源码、测试、配置并记录覆盖缺口，不借用旧包冒充本轮证据，也不把有界查询替换为全仓扫描。
 
 对每项能力确定触发、期望结果、权威对象、写入者、最终可见效果、失败责任与生命周期。模块代表输入、决策、结果与变更责任一致的任务；领域按长期结果、权威对象或变更责任聚合模块。非商业项目的领域可以是能力边界。目录接近、聚类、通用基础设施、框架适配器或 controller/DAO 技术层本身不构成领域。
 
-按[材料覆盖](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/index.md#材料覆盖)逐篇盘点已确认业务域、references、modules、关联知识及用户材料；指定文档集合递归读完范围内子目录/子文档，授权网页系统查阅当前账号在授权范围内可见的功能，记录读取位置、冲突和缺口影响。源码仍按场景定向读取，外部查阅不自动授权业务写操作或保存副本。
+按[材料覆盖](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/index.md#材料覆盖)逐篇盘点已确认业务域、references、modules、关联知识及用户材料；指定文档集合递归读完范围内子目录/子文档，授权网页系统查阅当前账号在授权范围内可见的功能，记录读取位置、冲突和缺口影响。源码仍按场景定向读取，外部查阅不自动授权业务写操作或保存副本。
 
 每个公开入口族都需归属于正式领域/模块、跨领域平台能力、共享基础设施、有理由的排除项或明确缺口。记录稳定 ID、目标语言名称、结果、入口族、权威对象、运行形态、构建单元、语言、邻接关系和覆盖限制。
 
@@ -97,25 +97,25 @@ K1 完整范围 → K2 全局主定义与跨域依赖
 
 共享事实规划唯一去向：接口在 `api.md`，对象在 `object.md`，规则在 `rule.md`，生命周期在 `state_machine.md`，协作在 `downstream.md`，资源在 `infrastructure.md`。模块拥有完整场景叙述并链接共享定义。临时归属图写入执行卡，不新增长期知识产品。
 
-只保留一份 `scope-confirmation.md` 执行卡；单仓直接记录 Domain 计划，工作区在根卡中按已配置成员 ID/path 隔离同构的 Domain 计划，成员核验从工作区根传入 `--publication --member <member-id>`，不复制分仓卡。按[机器消费合同](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/machine-packet.md#六阶段消费与可恢复记录)区分 Module 知识身份与实际机器 requestedScope，建立查询 → 记录/源码 → 已核验事实 → 正文主定义的映射，保留相关反证、限制、缺口和省略处置。保存本轮摘要或机器不可用原因、入口处置、稳定 ID、各模块选择器、精确请求范围、证据模式与缺口、以源码为范围的领域覆盖审查、主定义、图表决策、读取时哈希、计划写入/删除与进度。状态字段遵守[运行时范围契约](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/scope-modeling.md)。
+只保留一份 `scope-confirmation.md` 执行卡；单仓直接记录 Domain 计划，工作区在根卡中按已配置成员 ID/path 隔离同构的 Domain 计划，成员核验从工作区根传入 `--publication --member <member-id>`，不复制分仓卡。按[机器消费合同](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/machine-packet.md#六阶段消费与可恢复记录)区分 Module 知识身份与实际机器 requestedScope，建立查询 → 记录/源码 → 已核验事实 → 正文主定义的映射，保留相关反证、限制、缺口和省略处置。保存本轮摘要或机器不可用原因、入口处置、稳定 ID、各模块选择器、精确请求范围、证据模式与缺口、以源码为范围的领域覆盖审查、主定义、图表决策、读取时哈希、计划写入/删除与进度。状态字段遵守[运行时范围契约](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/scope-modeling.md)。
 
 状态只能根据实际证据与评审推进。工作者完成或核验 `clean` 不能直接把领域标记为 `reviewed`；主作者必须回读实际文件并验收覆盖审查。只有主作者写执行卡。续作时在领域边界保存状态，丢失原卡后不得根据已有输出重建一个缩小且全部已评审的卡。
 
-首次调查、恢复和局部维护共用[定位、读取与复用](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/index.md#定位读取与复用)：从真实路径和当前命令帮助取证，按缺失范围有界读取，分别处理无匹配、执行失败和输出截断。读取结果及有效版本沿用已有会话或初始化原卡记录，不建立另一份状态。
+首次调查、恢复和局部维护共用[定位、读取与复用](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/index.md#定位读取与复用)：从真实路径和当前命令帮助取证，按缺失范围有界读取，分别处理无匹配、执行失败和输出截断。读取结果及有效版本沿用已有会话或初始化原卡记录，不建立另一份状态。
 
-init/reinit 在进入领域或中断恢复时，按[上下文合同](../src/modus/scaffold/templates/skills/using-modus/references/authoring/context-continuity.md)依次读取原卡、对应证据、相关正文和适用规范。先从唯一当前检查点定位最早未完成动作，再按当前单元补缺失输入，不逐次加载全部专题与后续阶段。每个可恢复单元原位更新检查点及相关事实、版本和待验记录；未知写入先核对实际文件。容量不足缩小工作单元，不能缩减范围、重跑 build 或凭摘要续写。
+init/reinit 在进入领域或中断恢复时，按[上下文合同](../src/modus/scaffold/templates/skills/modus-init/references/authoring/context-continuity.md)依次读取原卡、对应证据、相关正文和适用规范。先从唯一当前检查点定位最早未完成动作，再按当前单元补缺失输入，不逐次加载全部专题与后续阶段。每个可恢复单元原位更新检查点及相关事实、版本和待验记录；未知写入先核对实际文件。容量不足缩小工作单元，不能缩减范围、重跑 build 或凭摘要续写。
 
-K2 必须为全范围先建立[跨域协作基线](../src/modus/scaffold/templates/skills/using-modus/references/authoring/cross-domain.md)：提供方/使用方、主定义、字段/状态映射、术语、交接前已提交事实、完成与恢复责任、双向依据及受影响页。先稳定依赖契约，循环依赖由根作者联合取证；K3/K4 发现变化立即传播并重验受影响页，不能等 K6 才拼接。基线标识与变化记录放原卡正文，不扩机器 schema。
+K2 必须为全范围先建立[跨域协作基线](../src/modus/scaffold/templates/skills/modus-init/references/authoring/cross-domain.md)：提供方/使用方、主定义、字段/状态映射、术语、交接前已提交事实、完成与恢复责任、双向依据及受影响页。先稳定依赖契约，循环依赖由根作者联合取证；K3/K4 发现变化立即传播并重验受影响页，不能等 K6 才拼接。基线标识与变化记录放原卡正文，不扩机器 schema。
 
-K2 提前确认实际预览环境，最终分别报告机械核验、语义回读、整页与逐图结果；具体边界见[发布合同](../src/modus/scaffold/templates/skills/using-modus/references/authoring/publication.md)。
+K2 提前确认实际预览环境，最终分别报告机械核验、语义回读、整页与逐图结果；具体边界见[发布合同](../src/modus/scaffold/templates/skills/modus-init/references/authoring/publication.md)。
 
 现在规划图表候选与合理豁免，在 K3 揭示当前工作单元的实际机制后、相应正文生成前确定本单元的图形安排；随后续单元继续完善同一领域计划。记录问题、图表类型、唯一所有者、证据与引用页面。导航表不能代替异步交接、持久状态、多条件决策、对象映射或资源生命周期的机制说明。
 
-写前在执行卡已有正文中安排每篇要回答的读者问题、事实主落点、叙述顺序，以及正文、步骤、表格、图和贯穿案例各自承担的解释任务。按[编辑规则](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/editorial.md)组织表达，按需选择[对照样稿](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/examples.md)校准；样稿不提供当前项目事实，也不要求复制其标题或篇幅。K3 补齐事实后原位调整安排，不新增卡片、schema、状态或平行验收 receipt。
+写前在执行卡已有正文中安排每篇要回答的读者问题、事实主落点、叙述顺序，以及正文、步骤、表格、图和贯穿案例各自承担的解释任务。按[编辑规则](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/editorial.md)组织表达，按需选择[对照样稿](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/examples.md)校准；样稿不提供当前项目事实，也不要求复制其标题或篇幅。K3 补齐事实后原位调整安排，不新增卡片、schema、状态或平行验收 receipt。
 
-[初始化质量要求](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/index.md#初始化质量要求)及用户明确的篇目、案例和最低图表要求记录在卡片已有正文与适用的 `visuals` 中，优先于通用的按需选图建议；不能用 `waived` 自动豁免用户要求。[执行策略](../src/modus/scaffold/templates/skills/using-modus/references/authoring/execution-strategy.md)只调整调查、撰写和回读的组织方式，不因模型、上下文或工具差异降低本契约。
+[初始化质量要求](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/index.md#初始化质量要求)及用户明确的篇目、案例和最低图表要求记录在卡片已有正文与适用的 `visuals` 中，优先于通用的按需选图建议；不能用 `waived` 自动豁免用户要求。[执行策略](../src/modus/scaffold/templates/skills/modus-init/references/authoring/execution-strategy.md)只调整调查、撰写和回读的组织方式，不因模型、上下文或工具差异降低本契约。
 
-恢复与复用由[上下文合同](../src/modus/scaffold/templates/skills/using-modus/references/authoring/context-continuity.md)统一定义：上下文丢失或交接后实际读卡并恢复；同一作者仍持有完整有效证据时定向补读，工具错误本身不要求重载。未知写入和 CAS 冲突仍核对实际结果，不以连接存续推定模型持有证据。reinit 未授权补建缺失 Team Standard 时，以明确保持缺失并说明影响作为合规处置，不伪称已创作、不阻止其他已授权目标收尾。
+恢复与复用由[上下文合同](../src/modus/scaffold/templates/skills/modus-init/references/authoring/context-continuity.md)统一定义：上下文丢失或交接后实际读卡并恢复；同一作者仍持有完整有效证据时定向补读，工具错误本身不要求重载。未知写入和 CAS 冲突仍核对实际结果，不以连接存续推定模型持有证据。reinit 未授权补建缺失 Team Standard 时，以明确保持缺失并说明影响作为合规处置，不伪称已创作、不阻止其他已授权目标收尾。
 
 ### K3：按场景闭合证据
 
@@ -130,7 +130,7 @@ K2 提前确认实际预览环境，最终分别报告机械核验、语义回�
 
 上下文包定位关键方法体、注册、配置、SQL、资源处理和测试，不能代替回读。闭合公开契约、不同输入输出行为、关键字段、对象、规则、状态、恢复、协作与资源边界，不能按每份输出文档重复扫描同一场景。
 
-按[事实投影路线](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/scenario-closure.md#从机器线索到正文主定义)消费入口、对象、效果、资源、关系与限制。不同 intent 的同源信号可能嵌入候选或分布在多个顶层数组，不能只读 `evidence` 或候选名；信号所在位置不赋予权威性或终态保证。机器没有交付的字段、默认、权限、配置生效与恢复条件要定向补证，缺信号不表示无能力。原卡连接来源、已核验条件、主定义和场景/案例/图的使用处，保留尚未写入的事实。
+按[事实投影路线](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/scenario-closure.md#从机器线索到正文主定义)消费入口、对象、效果、资源、关系与限制。不同 intent 的同源信号可能嵌入候选或分布在多个顶层数组，不能只读 `evidence` 或候选名；信号所在位置不赋予权威性或终态保证。机器没有交付的字段、默认、权限、配置生效与恢复条件要定向补证，缺信号不表示无能力。原卡连接来源、已核验条件、主定义和场景/案例/图的使用处，保留尚未写入的事实。
 
 区分当前实现、明确需求、已核验设计意图、标明的推断与确实不可得的证据。未调查的事实不能写成不可得，更不能成为结论。每条图表边都需调用、装配、协议、配置、数据访问、消息、测试或明确材料支撑；静态可能性不等于必然运行路径。
 
@@ -144,7 +144,7 @@ K2 提前确认实际预览环境，最终分别报告机械核验、语义回�
 
 先稳定当前工作单元涉及的专题定义，随即写对应模块场景、案例与图并交叉回读，再推进下一单元；不要求先完成全域六专题再写模块。全部单元完成后补齐专题总览与领域路由，逐篇全量验收。写作暴露缺口就回到证据。一次完成一个连贯领域批次，不先为全部领域铺设浅层骨架。
 
-init/reinit 按[初始化质量要求](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/index.md#初始化质量要求)全面覆盖目标，逐篇兑现案例、图形与实际预览。没有证据时保留具体缺口；机械检查器不按图数评判语义质量，局部 update/sync 不因此扩大范围。
+init/reinit 按[初始化质量要求](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/index.md#初始化质量要求)全面覆盖目标，逐篇兑现案例、图形与实际预览。没有证据时保留具体缺口；机械检查器不按图数评判语义质量，局部 update/sync 不因此扩大范围。
 
 默认交付详实的开发与排障手册：每完成一个契约组、对象或场景就逐项对账并编辑回读，再推进本域下一组。先写完整条件、因果、处理、结果与正常/适用失败案例，再安排导航、段落、步骤和分组表格；篇幅随业务复杂度增长，不以简短为由漏项。宽表拆分且保留稳定字段标识，长解释进入相邻正文，避免整页列表或一格塞入完整流程。
 
@@ -154,7 +154,7 @@ init/reinit 按[初始化质量要求](../src/modus/scaffold/templates/skills/us
 
 领域作者逐篇完整回读本轮目标正文，包括六专题及其分片、全部目标模块和领域路由。先核对业务事实与覆盖，再按编辑规则检查行文、表格、图文配合与案例，修复后回读受影响内容。评审应确认：新人能解释真实任务，贡献者能找到修改与验证入口，维护者能识别权威状态、残留影响与恢复责任。检查受理与完成、公开契约覆盖、共享事实归属和邻接边界，再运行领域机械核验。
 
-按[逐篇验收与事实对账](../src/modus/scaffold/templates/skills/using-modus/references/authoring/publication.md#逐篇验收与事实对账)在原卡中逐页记录读取范围、清单对账、跨页事实核对、编辑与预览结论、剩余动作。接口和字段主定义必须实际包含所引条目；API、Object、规则、模块、图和案例中的同一条件与结果须一致，冲突回源码裁决。不能用“全部回读”或文件数量代替验收；缺项、待修事实冲突和已知阅读缺陷未解决时不推进 `reviewed`。后续编辑使旧验收失效时，仅重开受影响 Domain/Module 的既有 `authored` 状态并复查；证据失效先补证。预览工具不可用可以明确保留限制，但不能把未预览写成通过。
+按[逐篇验收与事实对账](../src/modus/scaffold/templates/skills/modus-init/references/authoring/publication.md#逐篇验收与事实对账)在原卡中逐页记录读取范围、清单对账、跨页事实核对、编辑与预览结论、剩余动作。接口和字段主定义必须实际包含所引条目；API、Object、规则、模块、图和案例中的同一条件与结果须一致，冲突回源码裁决。不能用“全部回读”或文件数量代替验收；缺项、待修事实冲突和已知阅读缺陷未解决时不推进 `reviewed`。后续编辑使旧验收失效时，仅重开受影响 Domain/Module 的既有 `authored` 状态并复查；证据失效先补证。预览工具不可用可以明确保留限制，但不能把未预览写成通过。
 
 首个有图页面成稿后即确认已有工具能实际渲染图形；打开请求已排队、HTML 加载或图源着色都不能作为通过。逐图分别记录事实一致性、渲染和页面阅读结果，`authored` 只表示内容落地。目标阅读器不可用时可使用权限允许的已有替代工具，明确环境和宿主未验证范围；不能因无渲染能力豁免必需图。
 
@@ -164,7 +164,7 @@ init/reinit 按[初始化质量要求](../src/modus/scaffold/templates/skills/us
 
 主作者的代表性抽查是对领域作者全量逐篇验收的二次校准，不能替代前者。宿主支持且当前授权允许时，可使用隔离上下文的独立读者只凭正文完成读者任务，并返回无法回答或容易误解的位置；否则由当前作者转换读者视角回读，如实区分自查与独立读者反馈。此增强不产生新的正文所有者或执行状态，也不改变默认委派规则。
 
-并行委托使用[固定合同](../src/modus/scaffold/templates/skills/using-modus/references/authoring/domain-worker-prompt.md)，只填事实输入，不逐域重写验收指令。原卡保存输入包、实际发送文本与共享基线，worker 必须读取相同 K2/K3/K4 及适用细则；根作者核对 handoff 所用基线和实际文件，变化时重验相关页。进度只交接变化及其定位，worker 在无冲突的本域继续，根作者及时合并原卡，不逐单元等待确认；即将失去上下文或换作者前确认进度已保存。首波通过后再派后续，换作者前确认前任停止写入。
+并行委托使用[固定合同](../src/modus/scaffold/templates/skills/modus-init/references/authoring/domain-worker-prompt.md)，只填事实输入，不逐域重写验收指令。原卡保存输入包、实际发送文本与共享基线，worker 必须读取相同 K2/K3/K4 及适用细则；根作者核对 handoff 所用基线和实际文件，变化时重验相关页。进度只交接变化及其定位，worker 在无冲突的本域继续，根作者及时合并原卡，不逐单元等待确认；即将失去上下文或换作者前确认进度已保存。首波通过后再派后续，换作者前确认前任停止写入。
 
 ### K5：提炼项目约束
 
@@ -209,27 +209,27 @@ init/reinit 按[初始化质量要求](../src/modus/scaffold/templates/skills/us
 
 | 产品 | 读者任务 | 运行参考 |
 | --- | --- | --- |
-| 根概览 | 目的、运行架构、能力关系、导航、开发排障 | [根概览](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/root.md) |
-| 领域路由 | 读者、输入、结果、权威归属、交接、排除项、专题与模块入口 | [领域](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/domain.md) |
-| `api.md` | 调用者、路由/命令/签名、权限、输入输出、完成、分支、错误与兼容 | [接口](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/api.md) |
-| `object.md` | 身份、真值来源、键、写入者、字段类型/单位/默认/空值、枚举、关系、映射、并发与敏感性 | [对象](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/object.md) |
-| `rule.md` | 性质、范围、触发、输入、条件、优先级、顺序、例外、效果与验证 | [规则](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/rule.md) |
-| `state_machine.md` | 权威/临时/外部状态、触发、守卫、写入、副作用、完成、失败、恢复、幂等 | [状态机](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/state-machine.md) |
-| `downstream.md` | 上下游与宿主协作、映射、决策、交接、所有权、事务、超时重试与未知保证 | [协作](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/collaboration.md) |
-| `infrastructure.md` | 资源所有者、配置优先级、单位默认值、生命周期、一致性、容量、锁、失败与密钥注入 | [基础设施](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/infrastructure.md) |
-| 模块 | 连贯任务、真实场景、因果行为、恢复、扩展与验证 | [模块](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/module.md) |
-| Team Standard | 有证据的工程约束及其验证方式 | [团队规范](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/team-standard.md) |
-| 业务材料 | 源码无法独立确立的人工概念、经验与场景 | [业务](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/business.md) |
+| 根概览 | 目的、运行架构、能力关系、导航、开发排障 | [根概览](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/root.md) |
+| 领域路由 | 读者、输入、结果、权威归属、交接、排除项、专题与模块入口 | [领域](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/domain.md) |
+| `api.md` | 调用者、路由/命令/签名、权限、输入输出、完成、分支、错误与兼容 | [接口](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/api.md) |
+| `object.md` | 身份、真值来源、键、写入者、字段类型/单位/默认/空值、枚举、关系、映射、并发与敏感性 | [对象](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/object.md) |
+| `rule.md` | 性质、范围、触发、输入、条件、优先级、顺序、例外、效果与验证 | [规则](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/rule.md) |
+| `state_machine.md` | 权威/临时/外部状态、触发、守卫、写入、副作用、完成、失败、恢复、幂等 | [状态机](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/state-machine.md) |
+| `downstream.md` | 上下游与宿主协作、映射、决策、交接、所有权、事务、超时重试与未知保证 | [协作](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/collaboration.md) |
+| `infrastructure.md` | 资源所有者、配置优先级、单位默认值、生命周期、一致性、容量、锁、失败与密钥注入 | [基础设施](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/infrastructure.md) |
+| 模块 | 连贯任务、真实场景、因果行为、恢复、扩展与验证 | [模块](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/module.md) |
+| Team Standard | 有证据的工程约束及其验证方式 | [团队规范](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/team-standard.md) |
+| 业务材料 | 源码无法独立确立的人工概念、经验与场景 | [业务](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/business.md) |
 
 六个专题入口文件保持稳定。大型接口/对象专题可按语义分片，保留概览与链接；不能每个方法、端点或 DTO 一页，也不在每个专题复制模块清单。
 
 模块回应九类问题：`boundary`、`scenario`、`data-state`、`public-entry`、`collaboration`、`runtime`、`constraint`、`recovery`、`implementation`。它们是评审维度，不是九个必需标题。默认按边界、真实场景、实现/扩展/验证组织，按需展开。非平凡场景必须解释不同字段、决策、写入、完成、失败、恢复和验证；表格与方法名不足以闭环。
 
-来源追溯复用 frontmatter 中的现有元数据；文件级依据使用 `anchors.paths`，源码声明使用 `anchors.locations`。从每份文档讲述的关键事实反查关联，按需补足限定符号与准确范围，不限定数量、不罗列全部方法、不虚构符号或行号；注释和配置等材料不冒充源码声明。不同产物的选择与核对遵循[源码关联约定](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/layout.md)。生成正文不得放完整源码路径、行号、`path#L` 引用或证据目录。根与领域路由保持稳定导航。隐藏 frontmatter 后，因果叙述仍须可读；元数据不能成为隐藏证据倾倒区。
+来源追溯复用 frontmatter 中的现有元数据；文件级依据使用 `anchors.paths`，源码声明使用 `anchors.locations`。从每份文档讲述的关键事实反查关联，按需补足限定符号与准确范围，不限定数量、不罗列全部方法、不虚构符号或行号；注释和配置等材料不冒充源码声明。不同产物的选择与核对遵循[源码关联约定](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/layout.md)。生成正文不得放完整源码路径、行号、`path#L` 引用或证据目录。根与领域路由保持稳定导航。隐藏 frontmatter 后，因果叙述仍须可读；元数据不能成为隐藏证据倾倒区。
 
 ### 术语解释、行为表达与来源追溯
 
-所有运行形态共用以下规则，安装后的详细表达约定见[本地化与术语解释](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/localization.md#术语解释行为表达与来源追溯)：
+所有运行形态共用以下规则，安装后的详细表达约定见[本地化与术语解释](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/localization.md#术语解释行为表达与来源追溯)：
 
 | 规则 | 要求 |
 | --- | --- |
@@ -241,7 +241,7 @@ init/reinit 按[初始化质量要求](../src/modus/scaffold/templates/skills/us
 
 `qm/kg/kw` 只是一类缩写示例，不形成专用映射或验收词表。这些规则不要求所有专业术语翻译成中文，也不因目标语言变化而改写技术标识。
 
-目标为简体中文时，对已有中文含义的术语按[应用规则](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/localization.md#已定义中文含义的应用)区分类型/字段、枚举成员、实际传输值与显示名称，核对构造绑定、注释、字典或国际化映射及当前使用。机器包缺少释义时定向回定义补证；不将符号保真扩大成自然叙述只能保留英文。映射在对象/状态专题定义一次，模块、规则、案例、图中可见标签和本轮获授权的说明性注释复用中文名称；不得只在字典完成解释。跨页回读从映射反查使用处，遗漏属于内容修复；JSON、SQL、命令、代码和原始引用中的真实值保持不变，不做全局字符串替换或增加中文正则门禁。含义不明或存在冲突时记录范围与差异，不凭英文拼写补造名称。
+目标为简体中文时，对已有中文含义的术语按[应用规则](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/localization.md#已定义中文含义的应用)区分类型/字段、枚举成员、实际传输值与显示名称，核对构造绑定、注释、字典或国际化映射及当前使用。机器包缺少释义时定向回定义补证；不将符号保真扩大成自然叙述只能保留英文。映射在对象/状态专题定义一次，模块、规则、案例、图中可见标签和本轮获授权的说明性注释复用中文名称；不得只在字典完成解释。跨页回读从映射反查使用处，遗漏属于内容修复；JSON、SQL、命令、代码和原始引用中的真实值保持不变，不做全局字符串替换或增加中文正则门禁。含义不明或存在冲突时记录范围与差异，不凭英文拼写补造名称。
 
 <!--
 运行形态、实现语言与自然语言是不同适配轴，维护时避免相互替代。
@@ -262,7 +262,7 @@ init/reinit 按[初始化质量要求](../src/modus/scaffold/templates/skills/us
 | 基础设施 | 声明、依赖、计划/应用、状态、漂移、回滚、销毁、保护资源 |
 | 插件 | 发现、注册、能力协商、宿主调用、隔离、禁用、卸载 |
 
-[语言适配器](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/language-adapters/index.md)按构建单元回答八类证据问题：构建图、公开入口、类型/序列化、控制流与效果、并发/事务/资源、配置、验证工具链、解析器/编译器降级。核验代理事务、协程取消、浏览器/服务端边界、所有权/析构或状态后端等实际机制。适配器不能引入语言专有的知识目录或标题。
+[语言适配器](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/language-adapters/index.md)按构建单元回答八类证据问题：构建图、公开入口、类型/序列化、控制流与效果、并发/事务/资源、配置、验证工具链、解析器/编译器降级。核验代理事务、协程取消、浏览器/服务端边界、所有权/析构或状态后端等实际机制。适配器不能引入语言专有的知识目录或标题。
 
 本轮目标语言统一传递到正文创作、图表与回读；中文专属用词规则只在目标为中文时适用，不新增语言配置或审批。正文、标题、表格与图表标签默认简体中文；用户明确指定其他语言时一致切换。不能随源码注释、材料或会话语言自动改变默认。路径、slug、协议字段、命令和源码标识保持原样；语言变化不改变身份与事实归属。reinit 在已确认范围内统一语言，局部维护不扩大写入授权。
 
@@ -302,11 +302,11 @@ init/reinit 先恢复未完成任务，新任务共用本轮只读盘点。根�
 
 reinit 依次比较身份、入口/对象归属、语义、结构、文件。锚点移动不改变范围。复用准确且可读的正文与图表；参与者、方向、归属、状态、条件、完成或恢复变化时更新图的内容，实际预览发现裁切、拥挤等阅读缺陷时定向修复表达，行号或纯编辑偏好不触发重画。符号消失、部分覆盖或工具缺口不能证明退役。
 
-sync 从当前任务的实际编辑和差异判断影响，包含新增、删除、移动及本轮已提交的修改，不接管已有脏修改或其他作者的变化。只读任务不因此授权写入；格式或测试等调整确认无长期事实影响后跳过。已有正文未提及、找不到知识落点、候选为空或检查器返回 `noop` 都不能作为无影响依据，未明影响需定向调查。最小修订限制写入量，不限制必要取证；受影响场景内已证实的历史错漏一并修复，不扩成无关历史清理或全域复核。
+sync 的前提是项目已有知识正文。项目没有正文或只有安装种子时，按[同步条件](../src/modus/scaffold/templates/skills/using-modus/SKILL.md#何时同步知识)直接交付代码改动。已有正文时，从当前任务的实际编辑和差异判断影响，包含新增、删除、移动及本轮已提交的修改，不接管已有脏修改或其他作者的变化。只读任务不因此授权写入；格式或测试等调整确认无长期事实影响后跳过。已有正文未提及、找不到知识落点、候选为空或检查器返回 `noop` 都不能作为无影响依据，未明影响需定向调查。最小修订限制写入量，不限制必要取证；受影响场景内已证实的历史错漏一并修复，不扩成无关历史清理或全域复核。
 
 既有模块内的事实、关联、案例和锚点自动维护，按责任与业务结果复用稳定身份；文件移动或新增平台实现不自动构成模块拆分。真实新增、拆并、迁移或退役沿用已有授权，未获授权时在当前任务中合并确认受影响归属、理由与消费者/导航，确认后继续，不要求用户另跑维护命令，也不要求初始化执行卡或全项目结构表。不向主定义追加按日期分隔的变更章节。
 
-update/sync 的编排主定义是[增量维护流程](../src/modus/scaffold/templates/skills/using-modus/references/authoring/incremental.md)。从实际入口、注册、调用者及关键判定核对主定义与真实消费者；共享能力追查受影响业务入口，跨端或多实现按实际装配补证，初始状态、分支两侧、完成和恢复分别核验。沿会改变结论的关系扩展，未变化契约足以解释无影响时停止，不固定全仓扫描或按跳数截断。工程机制变化同时核对 Team Standard 的适用性；没有明确维护授权时保留规范并说明偏差，不自动启用首次填充或维护权限。新增已确认 Domain 复用业务种子服务补齐缺失索引。
+update/sync 的编排主定义是[增量维护流程](../src/modus/scaffold/templates/skills/modus-update-knowledge/references/incremental.md)。从实际入口、注册、调用者及关键判定核对主定义与真实消费者；共享能力追查受影响业务入口，跨端或多实现按实际装配补证，初始状态、分支两侧、完成和恢复分别核验。沿会改变结论的关系扩展，未变化契约足以解释无影响时停止，不固定全仓扫描或按跳数截断。工程机制变化同时核对 Team Standard 的适用性；没有明确维护授权时保留规范并说明偏差，不自动启用首次填充或维护权限。新增已确认 Domain 复用业务种子服务补齐缺失索引。
 
 局部维护复用编辑和回读规则，只处理受影响页面及关联上下文；从变化/源码到正文、从正文到事实双向对账，对变化的图表或版式做实际预览。不新建执行卡、清单、回执、队列或持久状态，不构建或读取初始化 bundle，也不增加宿主专用步骤。必要上下文随当前会话或已有摘要交接，恢复时核对当前源码与实际写入。落盘回读后按受影响 Domain 运行普通 verify；根概览、跨域迁移或共享导航变化需要普通全局核验，不使用 `--publication`。
 

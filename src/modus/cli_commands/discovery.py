@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from difflib import get_close_matches
-from typing import cast
+from typing import Literal, cast
 
 import click
 import typer
@@ -12,6 +12,23 @@ import typer
 from .. import command_reference as catalog
 from ..commands import help as help_pages
 from ..commands import status as status_cmd
+
+
+def skill_settings(
+    action: Literal["show", "enable", "disable"] = typer.Argument(
+        "show", help="查看、开启或关闭自调用。"
+    ),
+    name: str | None = typer.Argument(None, help="已安装 Skill 的正式名称。"),
+) -> None:
+    """读取或切换当前项目的 Skill 自调用设置。"""
+    from ..scaffold.skill_settings import run_skill_settings
+
+    try:
+        result = run_skill_settings(".", action, name)
+    except (OSError, RuntimeError, ValueError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(json.dumps(result, ensure_ascii=False))
 
 
 def _child_context(command: click.Command, name: str, parent: click.Context) -> click.Context:

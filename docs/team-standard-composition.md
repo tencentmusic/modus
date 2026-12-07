@@ -10,7 +10,7 @@ Team Standard 帮助开发者在修改代码前回答三个问题：**哪些边�
 | --- | --- |
 | 查找语言、能力或框架指南 | [规范模块索引](../src/modus/scaffold/templates/skills/modus-init/references/constraint-profiles/index.md) |
 | 决定模块如何选择、组合与处理冲突 | [选择与组合](../src/modus/scaffold/templates/skills/modus-init/references/constraint-profiles/composition.md) |
-| 理解项目最终应该交付什么 | [团队规范契约](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/team-standard.md) |
+| 理解项目最终应该交付什么 | [团队规范契约](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/team-standard.md) |
 | 修改路径身份、写入权限或检索行为 | 本页的[运行时边界](#运行时边界) |
 | 检验指南能否支撑具体编码任务 | [编码演练](../tests/fixtures/team_standard/README.md) |
 
@@ -56,7 +56,7 @@ Team Standard 帮助开发者在修改代码前回答三个问题：**哪些边�
 
 首次创建专题时，写入器先锁入口、再锁专题，并在锁内确认入口仍缺失或为精确种子。入口发布成稿后，新增专题也需要明确维护授权；专题没有“精确种子可覆盖”的例外。文档锁协调遵守同一协议的写者，CAS 拒绝过时摘要；二者不提供跨文件事务。
 
-发布采用两步：先写专题并确认结果，再更新入口导航。专题部分成功时保留已写文件，回读冲突后恢复；不能把初始化失败自动升级为维护权限。相同正文可幂等重试。权限条件和操作步骤以[团队规范契约](../src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/deliverables/team-standard.md#稳定入口与可选专题)及 [CAS 发布](../src/modus/scaffold/templates/skills/using-modus/references/authoring/publication.md#cas-发布)为准。
+发布采用两步：先写专题并确认结果，再更新入口导航。专题部分成功时保留已写文件，回读冲突后恢复；不能把初始化失败自动升级为维护权限。相同正文可幂等重试。权限条件和操作步骤以[团队规范契约](../src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/deliverables/team-standard.md#稳定入口与可选专题)及 [CAS 发布](../src/modus/scaffold/templates/skills/modus-init/references/authoring/publication.md#cas-发布)为准。
 
 检索示例沿稳定 item 锚点带回所属条目的性质、前提和例外，不将专题提升为人工强制政策，也不扩大默认读取预算。升级只更新随包技能资源；既有项目规范保持原字节。入口种子的字节身份影响初始化权限，修改种子必须单独评估兼容性。
 

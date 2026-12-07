@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modus 项目知识"
+policy:
+  allow_implicit_invocation: true

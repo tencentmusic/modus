@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import yaml
 
 from modus.manifest import hash_file
 from modus.platforms import (
@@ -21,7 +22,7 @@ from modus.platforms.codex import CodexAdapter
 from modus.platforms.sections import SectionIntegrityError, inject_section, remove_section
 from modus.scaffold import TemplateCatalog, scaffold_project
 from modus.skillmd import split_frontmatter
-from modus.surface import CORE_SKILLS
+from modus.surface import CORE_SKILLS, MODEL_INVOCABLE_SKILLS
 
 
 # 注册表统一安装平台词汇；Codex 与 DSH 共用指令区块，技能目录独立。
@@ -92,10 +93,17 @@ def test_installed_skills_keep_host_invocation_policy_and_manifest_hashes(tmp_pa
         "modus-reinit": (True, True),
         "modus-update-knowledge": (True, False),
         "modus-sync-knowledge": (False, False),
+        "modus-skill-settings": (True, False),
     }
     manifest = scaffold_project(tmp_path, available_platforms())
     projected: dict[str, bytes] = {}
     for skill in TemplateCatalog().load_skills(CORE_SKILLS):
+        enabled = skill.name in MODEL_INVOCABLE_SKILLS
+        assert split_frontmatter(skill.body)[0]["disable-model-invocation"] is (not enabled)
+        for root in (".modus", ".agents", ".claude", ".codebuddy", ".cursor", ".dsh"):
+            policy_file = tmp_path / root / "skills" / skill.name / "agents/openai.yaml"
+            policy = yaml.safe_load(policy_file.read_text(encoding="utf-8"))
+            assert policy["policy"]["allow_implicit_invocation"] is enabled
         relative = f".claude/skills/{skill.name}/SKILL.md"
         target = tmp_path / relative
         metadata, body = split_frontmatter(target.read_text(encoding="utf-8"))

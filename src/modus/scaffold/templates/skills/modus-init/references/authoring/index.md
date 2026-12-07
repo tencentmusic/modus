@@ -14,9 +14,9 @@ init/reinit 在 status、build 或调查之前，先检查唯一执行卡 `modus
 
 原任务应有的卡片缺失或与请求冲突时，按恢复合同处理；不能凭摘要或已有输出拼装缩小的完成卡。历史卡不自动扩大本轮授权。初始调查尚未建卡就中断时，核对已有构建结果和调查记录，不将其当作全新任务重启。
 
-新一轮任务中，仅当根配置明确 `kind: workspace` 时进入 [工作区流程](../../../modus-init/references/workspace-init.md)，不在外层根建立业务 Domain。普通项目依据稳定身份选择：
+新一轮任务中，仅当根配置明确 `kind: workspace` 时进入 [工作区流程](../workspace-init.md)，不在外层根建立业务 Domain。普通项目依据稳定身份选择：
 
-- 没有可恢复的 Domain/Module 身份：进入 [modus-init](../../../modus-init/SKILL.md) 的 K1。
+- 没有可恢复的 Domain/Module 身份：进入 [modus-init](../../SKILL.md) 的 K1。
 - 已有可恢复的稳定身份：进入 [modus-reinit](../../../modus-reinit/SKILL.md) 的变化分类；局部正文缺失不构成从零建模的理由。
 
 切换入口沿用本轮盘点，不重复执行 status。init/reinit 的授权仅覆盖已确认内容；日常知识使用及局部维护分别走各自入口，不进入本流程。
@@ -49,7 +49,7 @@ K4 交付业务事实和场景，K5 从原始证据中提炼工程要求，K6 �
 - [证据](evidence/index.md)：凭什么写，如何覆盖材料并闭合事实。
 - [框架](framework/index.md)：写到哪里、业务解释与图文质量、各产物的详细合同。
 - [发布](publication.md)：逐篇回读、实际预览、机械核验、CAS 与清理。
-- [增量维护](incremental.md)：update/sync 的影响传播、约束边界、定向验收与冲突恢复。
+- [增量维护](../../../modus-update-knowledge/references/incremental.md)：update/sync 的影响传播、约束边界、定向验收与冲突恢复。
 - [上下文](context-continuity.md)：压缩前保存、摘要保留项、异常恢复与作者交接。
 - [跨域协作](cross-domain.md)：主定义、依赖、共享基线、冲突传播与双向核对。
 - [执行策略](execution-strategy.md)：工作单元、样稿与可用时的独立读者测试。

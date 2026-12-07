@@ -46,7 +46,7 @@ def _atomic_write_temp_name(name: str) -> str:
 
 def _reject_unsafe_atomic_write_target(
     parent_descriptor: int | None, name: str, path: Path
-) -> None:
+) -> os.stat_result | None:
     """Fail closed if an existing target is a symlink or special file.
 
     Checked via ``lstat`` (never following the final component), so this
@@ -60,13 +60,14 @@ def _reject_unsafe_atomic_write_target(
             else path.lstat()
         )
     except FileNotFoundError:
-        return
+        return None
     except (OSError, TypeError, NotImplementedError) as exc:
         raise AtomicWriteIntegrityError(f"原子写入目标不安全或不可用： {path}: {exc}") from exc
     if _is_link_or_reparse(info) or not stat.S_ISREG(info.st_mode):
         raise AtomicWriteIntegrityError(
             f"原子写入目标必须为常规文件或不存在，不能为符号链接或特殊文件： {path}"
         )
+    return info
 
 
 def _open_atomic_child(parent_fd: int, name: str, current: Path, flags: int) -> int:
@@ -268,7 +269,14 @@ def _ensure_portable_atomic_parent(parent: Path) -> tuple[tuple[int, int], ...]:
     return _assert_portable_atomic_parent(absolute)
 
 
-def _atomic_write_posix(parent: Path, name: str, data: bytes | Iterable[bytes], path: Path) -> None:
+def _atomic_write_posix(
+    parent: Path,
+    name: str,
+    data: bytes | Iterable[bytes],
+    path: Path,
+    *,
+    preserve_mode: bool = False,
+) -> None:
     """Bind the parent directory, then create-fsync-rename-fsync under it.
 
     The parent is opened one path component at a time (mirrors ``file_lock``'s
@@ -287,7 +295,7 @@ def _atomic_write_posix(parent: Path, name: str, data: bytes | Iterable[bytes], 
         parent_stat = os.fstat(parent_descriptor)
         if not stat.S_ISDIR(parent_stat.st_mode):
             raise AtomicWriteIntegrityError(f"原子写入父路径不是目录： {parent}")
-        _reject_unsafe_atomic_write_target(parent_descriptor, name, path)
+        existing = _reject_unsafe_atomic_write_target(parent_descriptor, name, path)
 
         tmp_name = _atomic_write_temp_name(name)
         create_flags = (
@@ -299,6 +307,8 @@ def _atomic_write_posix(parent: Path, name: str, data: bytes | Iterable[bytes], 
                 for chunk in (data,) if isinstance(data, bytes) else data:
                     handle.write(chunk)
                 handle.flush()
+                if preserve_mode and existing is not None:
+                    os.fchmod(handle.fileno(), existing.st_mode & 0o777)
                 os.fsync(handle.fileno())
 
             _assert_atomic_write_parent_binding(parent, parent_descriptor)
@@ -338,7 +348,9 @@ def _atomic_write_posix(parent: Path, name: str, data: bytes | Iterable[bytes], 
         os.close(parent_descriptor)
 
 
-def _atomic_write_fallback(path: Path, data: bytes | Iterable[bytes]) -> None:
+def _atomic_write_fallback(
+    path: Path, data: bytes | Iterable[bytes], *, preserve_mode: bool = False
+) -> None:
     """Atomic write fallback with portable ancestor/reparse-point checks.
 
     Native Windows lacks the POSIX ``dir_fd`` publication primitive. It can
@@ -348,15 +360,18 @@ def _atomic_write_fallback(path: Path, data: bytes | Iterable[bytes]) -> None:
     """
     path = _absolute_target_path(path)
     parent_snapshot = _ensure_portable_atomic_parent(path.parent)
-    _reject_unsafe_atomic_write_target(None, path.name, path)
+    existing = _reject_unsafe_atomic_write_target(None, path.name, path)
     tmp = path.with_name(_atomic_write_temp_name(path.name))
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
-    fd = os.open(tmp, flags, 0o600)
+    mode = existing.st_mode & 0o777 if preserve_mode and existing is not None else 0o600
+    fd = os.open(tmp, flags, mode)
     try:
         with os.fdopen(fd, "wb") as handle:
             for chunk in (data,) if isinstance(data, bytes) else data:
                 handle.write(chunk)
             handle.flush()
+            if preserve_mode and existing is not None and hasattr(os, "fchmod"):
+                os.fchmod(handle.fileno(), mode)
             try:
                 os.fsync(handle.fileno())
             except OSError:  # pragma: no cover - best-effort durability only
@@ -374,7 +389,9 @@ def _atomic_write_fallback(path: Path, data: bytes | Iterable[bytes]) -> None:
         raise
 
 
-def atomic_write_text(path: str | Path, text: str, *, encoding: str = "utf-8") -> Path:
+def atomic_write_text(
+    path: str | Path, text: str, *, encoding: str = "utf-8", preserve_mode: bool = False
+) -> Path:
     """Write ``text`` to ``path`` atomically (temp file + fsync + rename + fsync).
 
     A reader either sees the old complete file or the new complete file, never a
@@ -388,13 +405,16 @@ def atomic_write_text(path: str | Path, text: str, *, encoding: str = "utf-8") -
     and fails closed. None of this changes behavior for a well-formed,
     non-adversarial write to a regular file or absent path.
     """
+    # 更新项目共享文件时可保留普通访问权限，临时证据和新文件默认使用私有权限。
     p = Path(path)
     absolute = _absolute_target_path(p)
     data = text.encode(encoding)
     if hasattr(os, "O_DIRECTORY") and hasattr(os, "fdopen"):
-        _atomic_write_posix(absolute.parent, absolute.name, data, absolute)
+        _atomic_write_posix(
+            absolute.parent, absolute.name, data, absolute, preserve_mode=preserve_mode
+        )
     else:  # pragma: no cover - exercised only on platforms without O_DIRECTORY
-        _atomic_write_fallback(absolute, data)
+        _atomic_write_fallback(absolute, data, preserve_mode=preserve_mode)
     return p
 
 

@@ -141,6 +141,7 @@ app.command(
 )(uninstall.uninstall_cmd)
 
 # Shipped Skills can invoke these groups; public help and suggestions omit them.
+app.command(name="skill-settings", cls=ModusCommand, hidden=True)(discovery.skill_settings)
 internal_app.add_typer(analysis.init_analysis_app, name="init-analysis")
 app.add_typer(internal_app, name="internal", hidden=True)
 app.add_typer(context.context_app, name="context", hidden="context" in catalog.HIDDEN_CLI_GROUPS)

@@ -126,6 +126,19 @@ def _validate_loaded_yaml_graph(value: object) -> None:
         stack.extend((True, child, depth + 1) for child in reversed(children))
 
 
+def load_bounded_yaml(source: str, *, reject_duplicates: bool = False) -> Any:
+    """按 Skill 元数据的预算读取单个 YAML 文档，保留解析异常。"""
+    if len(source) > _MAX_FRONTMATTER_CHARS:
+        raise _UnsafeFrontmatter("frontmatter 字符数超过预算")
+    loader = _BoundedSafeLoader(source, reject_duplicates=reject_duplicates)
+    try:
+        data = loader.get_single_data()
+    finally:
+        loader.dispose()
+    _validate_loaded_yaml_graph(data)
+    return data
+
+
 def split_frontmatter(text: str, *, strict: bool = False) -> tuple[dict[str, Any], str]:
     """Split ``text`` into ``(frontmatter_dict, body)``.
 
@@ -136,17 +149,7 @@ def split_frontmatter(text: str, *, strict: bool = False) -> tuple[dict[str, Any
     if not m:
         return {}, text
     try:
-        source = m.group(1)
-        if len(source) > _MAX_FRONTMATTER_CHARS:
-            raise _UnsafeFrontmatter("frontmatter 字符数超过预算")
-        # Construct through SafeLoader directly so its resource bounds remain in
-        # force; safe_load() alone would discard our depth and alias guards.
-        loader = _BoundedSafeLoader(source, reject_duplicates=strict)
-        try:
-            data = loader.get_single_data()
-        finally:
-            loader.dispose()
-        _validate_loaded_yaml_graph(data)
+        data = load_bounded_yaml(m.group(1), reject_duplicates=strict)
     except (yaml.YAMLError, RecursionError, _UnsafeFrontmatter) as exc:
         if strict:
             mark = getattr(exc, "problem_mark", None)
@@ -172,4 +175,10 @@ def render(frontmatter: Mapping[str, Any], body: str) -> str:
     return f"---\n{fm}\n---\n\n{body.strip()}\n"
 
 
-__all__ = ["DOMAIN_SKILL_KIND", "MODULE_SKILL_KIND", "render", "split_frontmatter"]
+__all__ = [
+    "DOMAIN_SKILL_KIND",
+    "MODULE_SKILL_KIND",
+    "load_bounded_yaml",
+    "render",
+    "split_frontmatter",
+]

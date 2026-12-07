@@ -51,7 +51,12 @@ def section_block(path: Path, marker: str) -> str | None:
     if not path.is_file():
         return None
     text = path.read_text(encoding="utf-8")
-    span = _locate_section(text, marker, source=path)
+    return section_block_in(text, marker, source=path)
+
+
+def section_block_in(text: str, marker: str, *, source: Path) -> str | None:
+    """从同一次读取的原文取出完整受管区块，保留原换行。"""
+    span = _locate_section(text, marker, source=source)
     return None if span is None else text[span.start : span.stop]
 
 

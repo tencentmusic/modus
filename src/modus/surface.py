@@ -17,6 +17,7 @@ CORE_SKILLS: Final[tuple[str, ...]] = (
     "modus-reinit",
     "modus-update-knowledge",
     "modus-sync-knowledge",
+    "modus-skill-settings",
 )
 
 CORE_SKILL_SET: Final = frozenset(CORE_SKILLS)
@@ -28,15 +29,16 @@ AUTOMATIC_SKILLS: Final[tuple[str, ...]] = (
     "using-modus",
     "modus-sync-knowledge",
 )
-INTENT_ROUTED_SKILLS: Final[tuple[str, ...]] = ("modus-update-knowledge",)
+INTENT_ROUTED_SKILLS: Final[tuple[str, ...]] = ("modus-update-knowledge", "modus-skill-settings")
 MODEL_INVOCABLE_SKILLS: Final = frozenset((*AUTOMATIC_SKILLS, *INTENT_ROUTED_SKILLS))
 
 # The explicit tuple is the complete user-invocable workflow surface;
-# update-knowledge is both intent-routed and explicit.
+# Intent-routed workflows also retain an explicit entry point.
 EXPLICIT_SKILLS: Final[tuple[str, ...]] = (
     "modus-init",
     "modus-reinit",
     "modus-update-knowledge",
+    "modus-skill-settings",
 )
 
 # CodeBuddy needs native Markdown commands; the skill-native platforms expose
@@ -45,6 +47,7 @@ EXPLICIT_COMMANDS: Final[tuple[str, ...]] = (
     "init",
     "reinit",
     "update-knowledge",
+    "skill-settings",
 )
 
 

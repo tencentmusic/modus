@@ -7,7 +7,7 @@
 
 Team Standard 是首次 init 从真实证据提炼的工程边界、复用导航和有条件的编码默认方案，随后默认转为人工所有。仅当状态为 `missing` 或 `framework-seed` 时初始化；`retained-content` 原样保护，`unavailable` 报告缺口。reinit/update/sync 不自动补建或刷新，除非用户明确委托。
 
-内置模块的组织与最终产物分开：内置内容通过[组合合同](../../../../../modus-init/references/constraint-profiles/composition.md)渐进选择；目标项目保留稳定入口，按真实场景提炼，不机械拼接六维内容。
+内置模块的组织与最终产物分开：内置内容通过[组合合同](../../../constraint-profiles/composition.md)渐进选择；目标项目保留稳定入口，按真实场景提炼，不机械拼接六维内容。
 
 按项目机制自然组织，至少回答：构建与运行的架构边界；公开契约、数据/状态、配置、安全、资源和兼容在变化时必须保持什么；真实测试、lint、构建、codegen、CI、发布、迁移和回滚怎样执行。
 

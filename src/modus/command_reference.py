@@ -339,6 +339,14 @@ _SLASH_METADATA: tuple[SlashCommand, ...] = (
         ),
         mechanism="助手技能",
     ),
+    SlashCommand(
+        name="/modus-skill-settings",
+        short="查看或切换当前项目 Skill 的自调用",
+        role="项目设置",
+        purpose="查询项目设置，或按用户要求把开关同步到已安装的宿主与索引。",
+        usage=("/modus-skill-settings", "/modus-skill-settings 关闭 modus-sync-knowledge 自调用"),
+        summary="查看设置是只读操作。切换只影响当前项目，用户仍可点名或授权本轮使用。",
+    ),
 )
 
 _SLASH_METADATA_BY_NAME = _unique_index(

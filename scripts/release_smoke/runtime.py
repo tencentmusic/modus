@@ -150,6 +150,7 @@ def _verify_import_origin(package_root: Path) -> None:
 def _exercise_knowledge_paths(project: SmokeProject) -> dict[Path, bytes]:
     from modus.knowledge_update import update_knowledge
     from modus.paths import ModusPaths
+    from modus.platforms import get_adapters
 
     # Installation and ordinary read paths are deliberately analysis-cache-free.
     project.invoke("init", "--all-platforms")
@@ -170,6 +171,24 @@ def _exercise_knowledge_paths(project: SmokeProject) -> dict[Path, bytes]:
     require(
         {entry.name for entry in (project.root / ".dsh/skills").iterdir()} == WORKFLOW_NAMES,
         "安装后的 DSH 技能不符合发布契约",
+    )
+    knowledge_map = paths.skills_dir / "using-modus/KNOWLEDGE-MAP.md"
+    for adapter in get_adapters(sorted(PLATFORM_NAMES)):
+        skill = project.root / adapter.layout.skills_root / "using-modus/SKILL.md"
+        require(
+            "](KNOWLEDGE-MAP.md)" in skill.read_text(encoding="utf-8")
+            and skill.with_name("KNOWLEDGE-MAP.md").read_bytes() == knowledge_map.read_bytes(),
+            f"{adapter.name} 的 using-modus 无法读取随包知识地图",
+        )
+    project.invoke("skill-settings", "disable", "modus-sync-knowledge")
+    report = _parse_json_object(
+        project.invoke("skill-settings", "show"), source="skill-settings show"
+    )
+    settings = _require_json_object(report.get("skills"), message="项目设置缺少 Skill 列表")
+    sync = _require_json_object(settings.get("modus-sync-knowledge"), message="缺少同步 Skill 设置")
+    require(
+        set(settings) == WORKFLOW_NAMES and sync.get("enabled") is False,
+        "安装后的项目 Skill 设置未生效",
     )
     project.invoke("context", "resolve", "helper", "--scope", "project-read")
     project.invoke("status", "--json")
@@ -251,29 +270,29 @@ def _exercise_authoring_contract() -> None:
         "skills/modus-reinit/SKILL.md",
         "skills/modus-update-knowledge/SKILL.md",
         "skills/modus-sync-knowledge/SKILL.md",
-        "skills/using-modus/references/authoring/index.md",
-        "skills/using-modus/references/authoring/incremental.md",
-        "skills/using-modus/references/authoring/stages/k1-scope.md",
-        "skills/using-modus/references/authoring/stages/k2-plan.md",
-        "skills/using-modus/references/authoring/stages/k3-evidence.md",
-        "skills/using-modus/references/authoring/stages/k4-domain.md",
-        "skills/using-modus/references/authoring/stages/k5-constraints.md",
-        "skills/using-modus/references/authoring/stages/k6-publish.md",
-        "skills/using-modus/references/authoring/context-continuity.md",
-        "skills/using-modus/references/authoring/execution-strategy.md",
-        "skills/using-modus/references/authoring/cross-domain.md",
-        "skills/using-modus/references/authoring/domain-worker-prompt.md",
-        "skills/using-modus/references/authoring/evidence/index.md",
-        "skills/using-modus/references/authoring/evidence/machine-packet.md",
-        "skills/using-modus/references/authoring/evidence/scenario-closure.md",
-        "skills/using-modus/references/authoring/evidence/scope-modeling.md",
-        "skills/using-modus/references/authoring/parallel-domain-authoring.md",
-        "skills/using-modus/references/authoring/framework/index.md",
-        "skills/using-modus/references/authoring/framework/surface-profiles.md",
-        "skills/using-modus/references/authoring/framework/visual-expression.md",
-        "skills/using-modus/references/authoring/framework/deliverables/module.md",
-        "skills/using-modus/references/authoring/framework/deliverables/topics.md",
-        "skills/using-modus/references/authoring/publication.md",
+        "skills/modus-init/references/authoring/index.md",
+        "skills/modus-update-knowledge/references/incremental.md",
+        "skills/modus-init/references/authoring/stages/k1-scope.md",
+        "skills/modus-init/references/authoring/stages/k2-plan.md",
+        "skills/modus-init/references/authoring/stages/k3-evidence.md",
+        "skills/modus-init/references/authoring/stages/k4-domain.md",
+        "skills/modus-init/references/authoring/stages/k5-constraints.md",
+        "skills/modus-init/references/authoring/stages/k6-publish.md",
+        "skills/modus-init/references/authoring/context-continuity.md",
+        "skills/modus-init/references/authoring/execution-strategy.md",
+        "skills/modus-init/references/authoring/cross-domain.md",
+        "skills/modus-init/references/authoring/domain-worker-prompt.md",
+        "skills/modus-init/references/authoring/evidence/index.md",
+        "skills/modus-init/references/authoring/evidence/machine-packet.md",
+        "skills/modus-init/references/authoring/evidence/scenario-closure.md",
+        "skills/modus-init/references/authoring/evidence/scope-modeling.md",
+        "skills/modus-init/references/authoring/parallel-domain-authoring.md",
+        "skills/modus-init/references/authoring/framework/index.md",
+        "skills/modus-init/references/authoring/framework/surface-profiles.md",
+        "skills/modus-init/references/authoring/framework/visual-expression.md",
+        "skills/modus-init/references/authoring/framework/deliverables/module.md",
+        "skills/modus-init/references/authoring/framework/deliverables/topics.md",
+        "skills/modus-init/references/authoring/publication.md",
     )
     # Packaging protects resource availability. Semantic prose quality belongs
     # to review, not to assertions about a particular language or sentence.
@@ -293,7 +312,7 @@ def _exercise_authoring_contract() -> None:
         "team-standard",
         "business",
     ):
-        name = f"skills/using-modus/references/authoring/framework/deliverables/{deliverable}.md"
+        name = f"skills/modus-init/references/authoring/framework/deliverables/{deliverable}.md"
         require(bool(catalog.read(name).strip()), f"创作契约为空：{name}")
     for seed in ("index.md", "meta/index.md", "experience/index.md", "scenario/index.md"):
         catalog.read(f"knowledge/business/{seed}")
@@ -312,7 +331,7 @@ def _exercise_authoring_contract() -> None:
         "iac",
     ):
         catalog.read(
-            f"skills/using-modus/references/authoring/evidence/language-adapters/{adapter}.md"
+            f"skills/modus-init/references/authoring/evidence/language-adapters/{adapter}.md"
         )
     for profile in ("python", "kotlin", "dotnet", "rust"):
         catalog.read(f"skills/modus-init/references/constraint-profiles/{profile}.md")

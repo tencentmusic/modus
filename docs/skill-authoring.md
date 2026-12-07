@@ -27,7 +27,7 @@ Modus 的 Skill 是可审阅、随包发布的工作流源码。好的指令让�
 
 短而完整的 Skill 可以只有入口文件。共享规则放在现有所有者处，调用者保留必要摘要和精确链接；只有多个消费者共享同一语义时才提取。文件数量、篇幅或目录对称不构成拆分理由。
 
-Modus 的 init/reinit 共享 K1～K6 创作路线，update/sync 共享增量维护，日常使用按 C1～C6 消费知识。维持这些既有边界，具体路线由 [模板主定义](../src/modus/scaffold/templates/README.md) 导航。跨 Skill 引用是显式的分发依赖，移动文件时一起检查消费者及安装后的路径。
+Modus 的 init/reinit 共享 K1～K6 创作路线，update/sync 共享增量维护，日常使用从 using-modus 进入，按知识地图选择已有正文。维持这些既有边界，具体路线由 [模板主定义](../src/modus/scaffold/templates/README.md) 导航。跨 Skill 引用是显式的分发依赖，移动文件时一起检查消费者及安装后的路径。
 
 ## 写出可执行的指令
 

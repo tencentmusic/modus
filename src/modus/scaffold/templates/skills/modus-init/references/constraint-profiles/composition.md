@@ -36,7 +36,7 @@
 
 ## 未适配与扩展
 
-未适配技术使用公共基础、已确认的工程类型和专项问题，联读[通用取证](../../../using-modus/references/authoring/evidence/language-adapters/generic.md)，再查目标版本官方材料与当前源码。明确“尚无该语言/框架专用默认写法；已核实哪些调用与哪些边界未验证”。不把通用降级标为全面支持，也不强造新依赖或包装层。
+未适配技术使用公共基础、已确认的工程类型和专项问题，联读[通用取证](../authoring/evidence/language-adapters/generic.md)，再查目标版本官方材料与当前源码。明确“尚无该语言/框架专用默认写法；已核实哪些调用与哪些边界未验证”。不把通用降级标为全面支持，也不强造新依赖或包装层。
 
 新增模块的最小工作：
 
@@ -45,4 +45,4 @@
 - 贯通 K1 候选、K2 场景、K3 核验、K5 输出和消费导航；使用原执行卡，不新增并行状态机。
 - 用独立编码任务检查真实入口、行为、失败边界与无关依赖；保留负例（版本不匹配、依赖未激活、同语言不同环境、冲突）。调优样稿与验证输入分开，结构/链接检查只验分发，不给内容质量打分。
 
-内置指南升级只更新技能资源；项目规范保持人工所有。稳定入口及可选专题的发布边界见[Team Standard 合同](../../../using-modus/references/authoring/framework/deliverables/team-standard.md)。
+内置指南升级只更新技能资源；项目规范保持人工所有。稳定入口及可选专题的发布边界见[Team Standard 合同](../authoring/framework/deliverables/team-standard.md)。

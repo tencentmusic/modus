@@ -90,7 +90,7 @@
 ## 7. 当前可参考的材料
 
 - [using-modus 消费协议](../src/modus/scaffold/templates/skills/using-modus/SKILL.md)：激活、渐进取证与知识留存边界。
-- [约束使用说明](../src/modus/scaffold/templates/skills/using-modus/references/constraint-usage.md)：规则性质、示例、继承、冲突与维护边界。
+- [知识地图中的工程规范](../src/modus/scaffold/templates/skills/using-modus/KNOWLEDGE-MAP.md#把工程规范用到改动上)说明规则性质、示例适用条件、冲突与验收。
 - [联系人导入读者任务](../tests/fixtures/authoring/async-import/reader-tasks.md)：业务条件、状态、恢复和反例；其中参考答案仅供评审者使用。
 - [Team Standard 编码演练](../tests/fixtures/team_standard/README.md)：已有能力复用与行为回归示例；现有 solution 是人工编写，不是模型效果证据。
 

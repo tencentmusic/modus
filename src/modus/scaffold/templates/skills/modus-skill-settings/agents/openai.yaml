@@ -1,0 +1,5 @@
+interface:
+  display_name: "Modus Skill 设置"
+  short_description: "查看或切换当前项目 Skill 的自调用"
+policy:
+  allow_implicit_invocation: true

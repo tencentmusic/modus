@@ -9,8 +9,11 @@ installation lifecycle.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from types import MappingProxyType
+
+from ..skill_invocation import POLICY_FILE, invocation, set_invocation
+from ..surface import MODEL_INVOCABLE_SKILLS
 
 
 class ProjectionConfigurationError(ValueError):
@@ -58,6 +61,7 @@ class Skill:
     description: str
     body: str
     support_files: Mapping[str, str] = field(default_factory=dict)
+    model_invocable: bool = field(init=False)
 
     def __post_init__(self) -> None:
         _validate_artifact_name(self.name, label="技能名称")
@@ -70,6 +74,21 @@ class Skill:
             if not isinstance(content, str):
                 raise TypeError(f"技能支持文件内容必须为文本： {relative_path}")
         object.__setattr__(self, "support_files", MappingProxyType(support_files))
+        policy = support_files.get(POLICY_FILE)
+        enabled = (
+            self.name in MODEL_INVOCABLE_SKILLS
+            if policy is None
+            else invocation(self.body, policy).enabled is True
+        )
+        object.__setattr__(self, "model_invocable", enabled)
+
+    def with_invocation(self, enabled: bool) -> Skill:
+        policy = set_invocation(self.support_files[POLICY_FILE], enabled=enabled, markdown=False)
+        return replace(
+            self,
+            body=set_invocation(self.body, enabled=enabled, markdown=True),
+            support_files={**self.support_files, POLICY_FILE: policy},
+        )
 
 
 @dataclass(frozen=True, slots=True)

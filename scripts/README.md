@@ -32,7 +32,7 @@ bash scripts/build-macos-wheel.sh
 
 | 模块 | 责任 |
 | --- | --- |
-| `contracts.py` | 架构见证文件、五个内置技能、元数据与排除项 |
+| `contracts.py` | 架构见证文件、内置技能、元数据与排除项 |
 | `diagnostics.py` | 确定性的维护者诊断 |
 | `archive.py` | 拒绝不安全归档，规范化清单，防路径穿越解压 |
 | `verification.py` | 应用发布策略，不耦合终端展示 |

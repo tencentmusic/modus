@@ -1,6 +1,6 @@
 # 三层约束提取与证据核验
 
-用于项目 `team-standard.md`、业务域 `references/rule.md` 和 Module 的规则语义。它是编写与回读的方法，不是新流程、自动分析引擎或知识发布门槛。首次项目标准另读[Team Standard 合同](../../using-modus/references/authoring/framework/deliverables/team-standard.md)；域与模块沿用[共享生成框架](../../using-modus/references/authoring/framework/index.md)。
+用于项目 `team-standard.md`、业务域 `references/rule.md` 和 Module 的规则语义。它是编写与回读的方法，不是新流程、自动分析引擎或知识发布门槛。首次项目标准另读[Team Standard 合同](authoring/framework/deliverables/team-standard.md)；域与模块沿用[共享生成框架](authoring/framework/index.md)。
 
 ## 按实际技术栈选读
 

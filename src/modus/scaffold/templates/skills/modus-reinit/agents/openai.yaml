@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modus Reinit"
+policy:
+  allow_implicit_invocation: false

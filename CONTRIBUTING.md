@@ -67,7 +67,7 @@ DSH 原生插件在 `integrations/dsh/` 独立构建。涉及插件时，还需�
 
 帮助从实际注册参数生成；命令语义放在 `command_reference.py`，通用交互放在 `cli_commands/presentation.py`，分析展示放在 `cli_commands/analysis_display.py`，协议值显示名放在 `display_labels.py`。不得修改 Click/Typer 的全局类、私有常量或整段替换用户输出。
 
-`src/modus/scaffold/templates/` 是随包交付的产品契约，Python 直接读取这些资源，不另存一份竞争性正文规范。其[本地化约定](src/modus/scaffold/templates/skills/using-modus/references/authoring/framework/localization.md)规定默认语言与局部修订边界。
+`src/modus/scaffold/templates/` 是随包交付的产品契约，Python 直接读取这些资源，不另存一份竞争性正文规范。其[本地化约定](src/modus/scaffold/templates/skills/modus-init/references/authoring/framework/localization.md)规定默认语言与局部修订边界。
 
 设计规则放在负责它的文档中，其他指南通过链接引用。文件名保持稳定、含义明确。创作设计与安装后的参考必须同步更新；相对链接和命令示例会按仓库与真实 CLI 注册情况检查。
 

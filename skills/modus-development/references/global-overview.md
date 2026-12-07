@@ -47,8 +47,8 @@ flowchart TD
 | 调用位置 | 已有入口 | 实现依据 |
 | --- | --- | --- |
 | 终端公开命令 | `init`、`update`、`help`、`uninstall`、`status` | `cli.py` |
-| 助手显式工作流 | `/modus-init`、`/modus-reinit`、`/modus-update-knowledge` | `surface.py` 与三个同名模板 |
-| 自动知识能力 | `using-modus`、`modus-sync-knowledge` | `surface.py`；update-knowledge 同时支持意图路由 |
+| 助手显式工作流 | `/modus-init`、`/modus-reinit`、`/modus-update-knowledge`、`/modus-skill-settings` | `surface.py` 与对应的工作流模板 |
+| 自动知识能力 | `using-modus`、`modus-sync-knowledge` | 项目可切换各 Skill 的自调用设置，知识维护与设置请求也可按意图路由 |
 | 内部适配器 | `internal init-analysis build/select/context`、`context resolve`、`knowledge ...` | `cli_commands/analysis.py`、`context.py`、`knowledge.py` |
 | 内置宿主 | `claude`、`codebuddy`、`codex`、`cursor`、`dsh` | `platforms/registry.py` |
 

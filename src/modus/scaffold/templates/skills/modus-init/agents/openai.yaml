@@ -1,0 +1,4 @@
+interface:
+  display_name: "Modus Init"
+policy:
+  allow_implicit_invocation: false

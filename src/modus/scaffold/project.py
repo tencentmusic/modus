@@ -32,6 +32,7 @@ from ..platforms import Command, PlatformAdapter, Skill, get_adapters
 from ..surface import CORE_SKILLS, EXPLICIT_COMMANDS
 from ..versioning import bump_kind
 from .catalog import TEMPLATES_DIR, TemplateCatalog
+from .skill_settings import project_invocation_overrides
 from .writer import AssetOwnership, ScaffoldAsset, ScaffoldWriter
 
 ProjectKind = Literal["project", "workspace"]
@@ -49,6 +50,7 @@ class ScaffoldRequest:
     write_manifest: bool = True
     kind: ProjectKind = "project"
     workspace_members: tuple[Mapping[str, object], ...] = ()
+    invocation_overrides: Mapping[str, bool] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if self.kind not in VALID_PROJECT_KINDS:
@@ -83,6 +85,12 @@ class ProjectScaffolder:
         # The complete packaged distribution is validated before publication.
         commands = self.catalog.load_commands(EXPLICIT_COMMANDS)
         skills = self.catalog.load_skills(CORE_SKILLS)
+        skills = [
+            skill.with_invocation(self.request.invocation_overrides[skill.name])
+            if skill.name in self.request.invocation_overrides
+            else skill
+            for skill in skills
+        ]
         neutral_assets = self._neutral_assets(commands, skills)
         knowledge_assets = self._knowledge_assets()
 
@@ -112,6 +120,15 @@ class ProjectScaffolder:
             )
             for command in commands
         ]
+        for name in ("engineering-workflow.md", "framework-update.md"):
+            template = f"references/{name}"
+            assets.append(
+                ScaffoldAsset(
+                    path=self.paths.relative(self.paths.modus_dir / template),
+                    content=self.catalog.read(template),
+                    template=template,
+                )
+            )
         for skill in skills:
             assets.append(
                 ScaffoldAsset(
@@ -166,7 +183,7 @@ def templates_dir() -> Path:
 
 
 def load_skills() -> list[Skill]:
-    """Load the five canonical skills in authoritative presentation order."""
+    """Load the canonical skills in authoritative presentation order."""
 
     return TemplateCatalog().load_skills(CORE_SKILLS)
 
@@ -184,6 +201,7 @@ def scaffold_project(
     write_manifest: bool = True,
     kind: str | None = None,
     workspace_members: list[dict] | None = None,
+    invocation_overrides: Mapping[str, bool] | None = None,
 ) -> Manifest:
     """Render Modus' canonical assets and platform projections into ``root``.
 
@@ -199,6 +217,7 @@ def scaffold_project(
         write_manifest=write_manifest,
         kind=_resolve_kind(paths, kind),
         workspace_members=tuple(dict(member) for member in workspace_members or []),
+        invocation_overrides=invocation_overrides or {},
     )
     return ProjectScaffolder(paths, request).render()
 
@@ -250,7 +269,11 @@ def _reconcile_current_install(
 
     with tempfile.TemporaryDirectory(prefix="modus-init-desired.") as scratch:
         desired_paths = ModusPaths.for_root(scratch)
-        desired_request = replace(request, write_manifest=False)
+        desired_request = replace(
+            request,
+            write_manifest=False,
+            invocation_overrides=project_invocation_overrides(paths, installed),
+        )
         desired = ProjectScaffolder(desired_paths, desired_request, catalog).render()
         # Lazy import keeps scaffold -> update -> scaffold from becoming a
         # module-import cycle while preserving one reconciliation algorithm.

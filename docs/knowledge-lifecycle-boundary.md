@@ -4,7 +4,7 @@
 
 跨层生命周期以本文为准；K 侧细则见[创作契约](authoring-contract.md)，安装后的 `references/authoring/**` 是其按需加载的运行版本。这样保持 N6 → K1 的交接可审查，同时避免复制整套正文规则。
 
-正式知识的日常消费由 [using-modus 的 C1～C6](../src/modus/scaffold/templates/skills/using-modus/SKILL.md) 组织：任务定界、联合定位、证据收敛、产出决策、执行与验收、知识留存判断。它复用正式 Markdown、用户材料与当前源码，不进入 N/K 全量构建流程；助手直接读取与可选 CLI 检索遵守同一协议。阶段允许合并、跳过和回跳，没有新的执行卡或持久状态。[消费阶段说明](../src/modus/scaffold/templates/skills/using-modus/references/consumption.md)拥有阶段衔接、停止与回跳判断；定位取证由[共享检索说明](../src/modus/scaffold/templates/skills/using-modus/references/router-details.md)定义，规则适用与验收由[约束使用说明](../src/modus/scaffold/templates/skills/using-modus/references/constraint-usage.md)定义，知识留存由入口检查点与既有同步流程负责。
+日常任务按 [using-modus](../src/modus/scaffold/templates/skills/using-modus/SKILL.md) 查阅正式 Markdown、用户材料和当前源码。选用正文、处理冲突和判断何时停止见[知识库目录指南](../src/modus/scaffold/templates/skills/using-modus/KNOWLEDGE-MAP.md)。可直接读文件或使用检索 CLI，已取得的证据可复用。实际变更在交付前判断长期知识影响，按需进入增量同步。日常消费不启动 N/K 全量构建。
 
 <!--
 生命周期图与下方职责表共同维护；箭头表示明确交接，不能理解为自动写入。
@@ -208,9 +208,9 @@ Go 示例声明 `extract_go`、`go`、`builtin-go-frameworks` 与入口检测器
 
 ## 第二部分：创作层 K1–K6
 
-六阶段各自对应[运行入口](../src/modus/scaffold/templates/skills/using-modus/references/authoring/index.md)中的一个 `stages/k*.md` 文件。init/reinit 先确定完整范围及全局主定义/依赖，再逐域推进 K2 → K3 ↔ K4，最后 K5/K6；并非先把全库 K3 做完再批量成稿。阶段没有新增机器状态，现有执行卡继续作为唯一恢复依据。
+六阶段各自对应[运行入口](../src/modus/scaffold/templates/skills/modus-init/references/authoring/index.md)中的一个 `stages/k*.md` 文件。init/reinit 先确定完整范围及全局主定义/依赖，再逐域推进 K2 → K3 ↔ K4，最后 K5/K6；并非先把全库 K3 做完再批量成稿。阶段没有新增机器状态，现有执行卡继续作为唯一恢复依据。
 
-[上下文合同](../src/modus/scaffold/templates/skills/using-modus/references/authoring/context-continuity.md)规定压缩前检查点及恢复必读；[跨域合同](../src/modus/scaffold/templates/skills/using-modus/references/authoring/cross-domain.md)从 K1/K2 保存主定义和交接，K3/K4 传播变化，K5 提炼工程约束，K6 双向核对并编写概览。并行时使用固定委托合同和可检查的事实输入包，不通过自由重写各域提示词改变质量要求。
+[上下文合同](../src/modus/scaffold/templates/skills/modus-init/references/authoring/context-continuity.md)规定压缩前检查点及恢复必读；[跨域合同](../src/modus/scaffold/templates/skills/modus-init/references/authoring/cross-domain.md)从 K1/K2 保存主定义和交接，K3/K4 传播变化，K5 提炼工程约束，K6 双向核对并编写概览。并行时使用固定委托合同和可检查的事实输入包，不通过自由重写各域提示词改变质量要求。
 
 创作层在 N6 后开始，在实际知识树完成语义评审、机械完整性与原子写入后结束。N 层提供证据，K 层拥有判断与正文，两者不能互相宣称对方的完整性。
 
@@ -234,7 +234,7 @@ K5 的[编码规范组合](team-standard-composition.md)在既有 constraint-pro
 
 四种工作流共用证据、框架与发布契约：init 创作完整首次快照，reinit 重证完整既有快照，update 修改明确局部范围，sync 只修改当前任务造成的最小长期影响。
 
-init/reinit 只通过认证的 `context` 和 `select` 读取机器产物，不能直接解析存储目录、数据页或清单。K1 用 `scope-discovery` / `reinit-diff`（后者交付当前基线，不计算新旧差分）；K2/K6 接入 service-boundary 与双向服务关系，K3 按需使用 constraint-extraction，K5 复用同源规则信号并按公共机制范围补证；每个变化模块获取自身 `module-authoring`；每个领域在读者评审前分别请求各源码范围的 `coverage-audit` 并合并结果，同一轴内取并集、不同轴取交集。不可用则回读当前源码并记录卡内缺口，不借旧包、不发无界模块请求、不用一个领域请求推动多个独立模块。执行卡的 requestedScope 是 Module 知识 ID，packet 的同名字段是实际查询对象；原卡正文按[消费合同](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/machine-packet.md#六阶段消费与可恢复记录)保存映射、来源、事实主落点和缺口处置，K6 做双向对账。生成的 `modus/knowledge/**` 路径不是源码选择器；空、无匹配或部分结果不能直接变成 `reviewed`。
+init/reinit 只通过认证的 `context` 和 `select` 读取机器产物，不能直接解析存储目录、数据页或清单。K1 用 `scope-discovery` / `reinit-diff`（后者交付当前基线，不计算新旧差分）；K2/K6 接入 service-boundary 与双向服务关系，K3 按需使用 constraint-extraction，K5 复用同源规则信号并按公共机制范围补证；每个变化模块获取自身 `module-authoring`；每个领域在读者评审前分别请求各源码范围的 `coverage-audit` 并合并结果，同一轴内取并集、不同轴取交集。不可用则回读当前源码并记录卡内缺口，不借旧包、不发无界模块请求、不用一个领域请求推动多个独立模块。执行卡的 requestedScope 是 Module 知识 ID，packet 的同名字段是实际查询对象；原卡正文按[消费合同](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/machine-packet.md#六阶段消费与可恢复记录)保存映射、来源、事实主落点和缺口处置，K6 做双向对账。生成的 `modus/knowledge/**` 路径不是源码选择器；空、无匹配或部分结果不能直接变成 `reviewed`。
 
 ### 完整性与阶段门槛
 
@@ -253,7 +253,7 @@ init/reinit 只通过认证的 `context` 和 `select` 读取机器产物，不�
 
 K3 沿“触发 → 输入 → 前置条件与决策 → 编排 → 权威写入 → 返回或异步交接 → 可见结果 → 失败与恢复”调查一次，再投影到相关文档，不按输出文件重复扫仓库。
 
-init/reinit 每次进入或恢复领域时，K2–K4 先按[逐域加载与恢复](../src/modus/scaffold/templates/skills/using-modus/references/authoring/evidence/scope-modeling.md#逐域加载与恢复)读取唯一执行卡中的范围、模块归属、selector 和进度，再加载对应证据、相关已有正文与写作规范。上下文压缩后复用同一流程；必要证据已丢失时按原精确范围重新获取，不重跑 N1–N6 构建，不以摘要或状态字段代替取证，也不把这套完整域编排扩展到 update/sync 的局部维护。
+init/reinit 每次进入或恢复领域时，K2–K4 先按[逐域加载与恢复](../src/modus/scaffold/templates/skills/modus-init/references/authoring/evidence/scope-modeling.md#逐域加载与恢复)读取唯一执行卡中的范围、模块归属、selector 和进度，再加载对应证据、相关已有正文与写作规范。上下文压缩后复用同一流程；必要证据已丢失时按原精确范围重新获取，不重跑 N1–N6 构建，不以摘要或状态字段代替取证，也不把这套完整域编排扩展到 update/sync 的局部维护。
 
 ### 所有权与执行
 
