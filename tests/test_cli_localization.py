@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from click import command, echo
@@ -38,8 +41,9 @@ from modus.workspace_maps import member_markdown, render_maps
     ],
 )
 def test_help_is_chinese_and_keeps_real_command_names(arguments: list[str]) -> None:
-    result = CliRunner().invoke(app, arguments)
+    result = CliRunner().invoke(app, arguments, env={"COLUMNS": "80"})
     assert result.exit_code == 0, result.output
+    assert "█" not in result.stdout
     assert "用法：" in result.stdout
     assert re.search(r"[\u4e00-\u9fff]", result.stdout)
     for legacy in ("Usage:", "Options", "Show this help message", "Global options"):
@@ -133,6 +137,54 @@ def test_installation_projects_chinese_guidance_without_renaming_assets(tmp_path
         tmp_path / ".modus/skills/modus-init/references/authoring/framework/localization.md"
     )
     assert "只有用户明确指定其他语言时才切换" in localization.read_text(encoding="utf-8")
+
+
+def _terminal_output(arguments: list[str], columns: int = 68, charset: str = "utf-8") -> str:
+    # CliRunner 默认捕获管道输出，在其隔离环境中只模拟标准输出连接终端。
+    with CliRunner(charset=charset).isolation(env={"COLUMNS": str(columns)}) as streams:
+        with patch.object(sys.stdout, "isatty", return_value=True):
+            app(args=arguments, prog_name="modus", standalone_mode=False)
+        return streams[0].getvalue().decode(charset).replace("\r\n", "\n")
+
+
+@pytest.mark.parametrize("arguments", [[], ["help"], ["-h"], ["--help"], ["-C", "."]])
+def test_root_help_shows_one_banner_in_terminal(arguments: list[str]) -> None:
+    banner, help_text = _terminal_output(arguments).split("\n\n", 1)
+    assert len(banner.splitlines()) == 7 and max(map(len, banner.splitlines())) == 68
+    assert "▄██████▄" in banner and "█" not in help_text
+    assert help_text.startswith("用法：modus ")
+
+
+@pytest.mark.parametrize(("columns", "charset"), [(67, "utf-8"), (80, "gbk")])
+def test_root_help_keeps_text_when_banner_cannot_display(columns: int, charset: str) -> None:
+    output = _terminal_output(["--help"], columns, charset)
+    assert output.startswith("用法：modus ") and "█" not in output
+
+
+@pytest.mark.parametrize("arguments", [["init", "--help"], ["help", "init"], ["--version"]])
+def test_subcommand_help_and_version_omit_banner_in_terminal(arguments: list[str]) -> None:
+    output = _terminal_output(arguments)
+    assert output and "█" not in output
+
+
+@pytest.mark.parametrize("workspace", [False, True])
+def test_init_omits_banner_in_terminal(tmp_path: Path, workspace: bool) -> None:
+    args = ["-C", str(tmp_path), "init", "--platform", "codex"]
+    if workspace:
+        args.append("--workspace")
+        for member in ("alpha", "beta"):
+            subprocess.run(["git", "init", "-q", str(tmp_path / member)], check=True)
+            args.extend(["--member", member])
+    report = _terminal_output(args)
+    assert "█" not in report and "/modus-init" in report
+    assert report.startswith("Modus 工作区已接入" if workspace else "Modus 项目已接入")
+
+
+def test_init_error_omits_banner(tmp_path: Path) -> None:
+    invalid = CliRunner().invoke(
+        app, ["-C", str(tmp_path), "init", "--platform", "unknown"], env={"COLUMNS": "80"}
+    )
+    assert invalid.exit_code == 2 and "█" not in invalid.output
 
 
 # 取消是有结果的终端分支，既给中文回执也保留完整项目字节。

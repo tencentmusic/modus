@@ -19,7 +19,7 @@ from rich.table import Table
 from rich.text import Text
 
 from .. import command_reference as catalog
-from ..commands.help import skill_surface_panels
+from ..commands.help import skill_surface_panels, terminal_banner
 
 
 # 仅替换框架固定占位词，选项名和用户提供的取值保持原样。
@@ -82,6 +82,9 @@ def _panel(title: str, rows: list[tuple[str, str]]) -> Panel:
 def format_help(command: click.Command, ctx: click.Context, formatter: click.HelpFormatter) -> None:
     """从实际注册的命令与参数生成帮助，目录只负责补充工作流语义。"""
     buffer = StringIO()
+    if ctx.parent is None:
+        # 帮助正文的排版宽度可能小于终端宽度，标识按原样写入，避免 Rich 折行。
+        buffer.write(terminal_banner())
     console = Console(file=buffer, width=formatter.width, color_system=None)
     is_group = isinstance(command, click.Group)
     suffix = "[全局选项] 命令 [参数]..." if ctx.parent is None else "[选项]"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import click
@@ -54,6 +55,23 @@ def test_developer_documentation_has_valid_files_and_anchors() -> None:
     for readme in _DEVELOPER_DOCS:
         assert readme.is_file()
         assert_local_markdown_links_resolve(readme, root=REPO_ROOT)
+
+
+def test_readme_logo_resolves_in_both_themes_and_without_picture_support() -> None:
+    for readme in _PUBLIC_READMES:
+        logo = re.search(r"<picture>.*?</picture>", readme.read_text(encoding="utf-8"), re.DOTALL)
+        assert logo is not None, readme
+        picture = ET.fromstring(logo[0])
+        for theme in ("light", "dark"):
+            source = picture.find(f"source[@media='(prefers-color-scheme: {theme})']")
+            assert source is not None, readme
+            asset = readme.parent / source.attrib["srcset"]
+            assert asset.samefile(REPO_ROOT / f"docs/assets/modus-logo-{theme}.svg")
+        fallback = picture.find("img")
+        assert fallback is not None and fallback.get("alt") == "Modus"
+        assert (readme.parent / fallback.attrib["src"]).samefile(
+            REPO_ROOT / "docs/assets/modus-logo-light.svg"
+        )
 
 
 def test_repository_development_skill_has_valid_bundle_metadata() -> None:
@@ -113,14 +131,17 @@ def _tokens(example: str) -> list[str]:
 # 普通参数不应被误认为子命令，未知 token 必须可定位。
 def _assert_command_parses(tokens: list[str]) -> None:
     command = get_command(app)
+    # 保留命令注册的帮助选项别名，子命令沿用父上下文的设置。
+    ctx = click.Context(command, **command.context_settings)
     arguments = 0
     index = 1
     while index < len(tokens):
         token = tokens[index]
         if isinstance(command, click.Group) and not token.startswith("-"):
-            child = command.get_command(click.Context(command), token)
+            child = command.get_command(ctx, token)
             if child is not None:
                 command = child
+                ctx = click.Context(child, parent=ctx, **child.context_settings)
                 arguments = 0
                 index += 1
                 continue
@@ -128,7 +149,7 @@ def _assert_command_parses(tokens: list[str]) -> None:
             option = next(
                 (
                     parameter
-                    for parameter in command.get_params(click.Context(command))
+                    for parameter in command.get_params(ctx)
                     if isinstance(parameter, click.Option)
                     and token in (*parameter.opts, *parameter.secondary_opts)
                 ),
@@ -140,11 +161,7 @@ def _assert_command_parses(tokens: list[str]) -> None:
                 assert index < len(tokens), f"missing value for {token!r}"
                 index += max(1, option.nargs)
             continue
-        positional = [
-            item
-            for item in command.get_params(click.Context(command))
-            if isinstance(item, click.Argument)
-        ]
+        positional = [item for item in command.get_params(ctx) if isinstance(item, click.Argument)]
         assert arguments < len(positional), f"unknown command or argument in {' '.join(tokens)!r}"
         arguments += 1
         index += 1

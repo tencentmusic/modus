@@ -1,6 +1,12 @@
 <div align="center">
 
-<h1><img src="../docs/assets/modus-wordmark.png" alt="Modus" width="360" /></h1>
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../docs/assets/modus-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="../docs/assets/modus-logo-light.svg" />
+    <img src="../docs/assets/modus-logo-light.svg" alt="Modus" width="360" />
+  </picture>
+</h1>
 
 **Take coding beyond code**
 
@@ -395,7 +401,7 @@ DeepSeek Harness (preview) uses `modus init --platform dsh` for project workflow
 
 ### CLI commands
 
-The CLI installs, maintains, and inspects Modus. Run `modus help` for the complete surface in the installed version.
+The CLI installs, maintains, and inspects Modus. Run `modus`, `modus help`, `modus -h`, or `modus --help` to see the main help page. The Modus logo appears at the top when the terminal is at least 68 columns wide and supports block characters. Piped and redirected output omits the logo.
 
 | Command | Purpose |
 | --- | --- |
