@@ -1,7 +1,9 @@
-"""使用 Rich 公开 API 渲染助手工作流帮助，文本始终按字面显示。"""
+"""CLI 首页标识与助手工作流帮助，文本始终按字面显示。"""
 
 from __future__ import annotations
 
+import shutil
+import sys
 from collections.abc import Iterable
 from io import StringIO
 
@@ -12,9 +14,31 @@ from rich.text import Text
 
 from .. import command_reference as catalog
 
-__all__ = ["PLATFORM_NOTE", "skill_surface_panels", "render_slash"]
+__all__ = ["PLATFORM_NOTE", "terminal_banner", "skill_surface_panels", "render_slash"]
 
 PLATFORM_NOTE = "请在编程助手的对话中运行此工作流。"
+
+_BANNER = """\
+     ▄██████▄
+   ▄██████████▄                                 ██
+   ███▀▀▀▀▀▀███      ██▄   ▄██                  ██
+   ████████████      ████▄████   ▄████▄    ▄██████  ██   ██   ▄█████
+▄ ▄████████████▄ ▄   ██▀███▀██  ██▀  ▀██  ██▀   ██  ██   ██   ▀████▄
+██████████████████   ██  ▀  ██  ██▄  ▄██  ██▄   ██  ██   ██       ██
+ ▀▀▀ ▀██▀▀██▀ ▀▀▀    ██     ██   ▀████▀    ▀██████   ▀█████  █████▀"""
+
+
+def terminal_banner() -> str:
+    """仅在终端能完整显示标识时为首页帮助添加前缀。"""
+    if not sys.stdout.isatty() or shutil.get_terminal_size().columns < max(
+        map(len, _BANNER.splitlines())
+    ):
+        return ""
+    try:
+        _BANNER.encode(sys.stdout.encoding or "utf-8")
+    except UnicodeEncodeError:
+        return ""
+    return _BANNER + "\n\n"
 
 
 def _panel(title: str, entries: Iterable[tuple[str, str]]) -> Panel:

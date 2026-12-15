@@ -1,6 +1,12 @@
 <div align="center">
 
-<h1><img src="docs/assets/modus-wordmark.png" alt="Modus" width="360" /></h1>
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/modus-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/modus-logo-light.svg" />
+    <img src="docs/assets/modus-logo-light.svg" alt="Modus" width="360" />
+  </picture>
+</h1>
 
 **让 Coding 不止于 Code**
 
@@ -394,7 +400,7 @@ DeepSeek Harness（预览）使用 `modus init --platform dsh` 接入项目工�
 
 ### CLI 命令
 
-CLI 用于安装、维护和检查 Modus。运行 `modus help` 可以查看当前版本的完整入口。
+CLI 用于安装、维护和检查 Modus。运行 `modus`、`modus help`、`modus -h` 或 `modus --help` 可查看首页帮助。终端宽度至少为 68 列且支持块字符时，首页顶部会显示 Modus 标识。管道和重定向输出会省略标识。
 
 | 命令 | 用途 |
 | --- | --- |

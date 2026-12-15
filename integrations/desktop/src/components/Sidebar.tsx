@@ -108,21 +108,19 @@ export function Sidebar() {
         <div className={cn("shrink-0", IS_MACOS ? "h-[38px]" : "h-2.5")} />
 
         {/* App brand */}
-        <div className="flex shrink-0 items-center gap-2.5 px-3 pb-3.5">
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-accent-border bg-accent-bg p-0.5">
-            <img
-              src="/icons/32x32.png"
-              alt="logo"
-              className="h-[20px] w-[20px] shrink-0"
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[14px] font-semibold leading-5 tracking-tight text-primary">
-              {t("app.name")}
-            </div>
-            <div className="truncate text-[11px] text-muted">
-              {t("nav.subtitle")}
-            </div>
+        <div className="shrink-0 px-3 pb-3">
+          <img
+            src="/icons/modus-logo-light.svg"
+            alt={t("app.name")}
+            className="h-7 w-auto dark:hidden"
+          />
+          <img
+            src="/icons/modus-logo-dark.svg"
+            alt={t("app.name")}
+            className="hidden h-7 w-auto dark:block"
+          />
+          <div className="mt-1 truncate text-[11px] text-muted">
+            {t("nav.subtitle")}
           </div>
         </div>
 
