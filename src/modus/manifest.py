@@ -155,8 +155,14 @@ def _validate_managed_entries(entries: Any, kind: str) -> None:
     if not isinstance(entries, list):
         raise ValueError(f"安装清单缺少 {kind}")
     identities = set()
+    identity_field = "marker" if kind == "sections" else "template"
+    expected_keys = {"path", "sha256", identity_field}
     for entry in entries:
-        relative = entry.get("path", "") if isinstance(entry, dict) else ""
+        if not isinstance(entry, dict) or set(entry) != expected_keys:
+            raise ValueError("受管条目无效")
+        if not isinstance(entry[identity_field], str) or not entry[identity_field]:
+            raise ValueError("受管条目无效")
+        relative = entry.get("path", "")
         if (
             not isinstance(relative, str)
             or not relative
