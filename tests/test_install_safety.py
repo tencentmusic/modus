@@ -286,3 +286,26 @@ def test_manifest_rejects_unsafe_managed_paths(tmp_path: Path) -> None:
     data["files"][0]["path"] = "../escape"
     with pytest.raises(ValueError, match="受管路径"):
         Manifest.from_dict(data)
+
+
+@pytest.mark.parametrize(
+    "kind, entry",
+    [
+        ("files", {"path": "a.md", "sha256": "0" * 64}),
+        ("files", {"path": "a.md", "sha256": "0" * 64, "template": ""}),
+        ("files", {"path": "a.md", "sha256": "0" * 64, "template": "tpl.md", "extra": 1}),
+        ("sections", {"path": "a.md", "sha256": "0" * 64}),
+        ("sections", {"path": "a.md", "sha256": "0" * 64, "marker": ["x"]}),
+    ],
+)
+def test_manifest_invalid_entries_raise_value_error(kind: str, entry: dict[str, object]) -> None:
+    data: dict[str, object] = {
+        "schemaVersion": 1,
+        "frameworkVersion": "0.1.0",
+        "platforms": [],
+        "files": [],
+        "sections": [],
+    }
+    data[kind] = [entry]
+    with pytest.raises(ValueError, match="受管条目无效"):
+        Manifest.from_dict(data)
